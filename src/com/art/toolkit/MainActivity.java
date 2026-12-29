@@ -20,6 +20,8 @@ public class MainActivity extends Activity {
     private Button selectFirmwareButton;
     private Button rootDiagnosticsButton;
     private TextView rootDiagnosticsText;
+    private Button magiskDiagnosticsButton;
+    private TextView magiskDiagnosticsText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,11 +38,22 @@ public class MainActivity extends Activity {
                 (Button) findViewById(R.id.rootDiagnosticsButton);
         rootDiagnosticsText =
                 (TextView) findViewById(R.id.rootDiagnosticsText);
+        magiskDiagnosticsButton =
+                (Button) findViewById(R.id.magiskDiagnosticsButton);
+        magiskDiagnosticsText =
+                (TextView) findViewById(R.id.magiskDiagnosticsText);
 
         scanButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 runScanner();
+            }
+        });
+
+        magiskDiagnosticsButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                runMagiskDiagnostics();
             }
         });
 
@@ -116,6 +129,34 @@ public class MainActivity extends Activity {
         profileText.setText(profile.toString());
     }
 
+
+
+    private void runMagiskDiagnostics() {
+        magiskDiagnosticsText.setText(
+                "Checking visible Magisk indicators...");
+        magiskDiagnosticsButton.setEnabled(false);
+
+        new AsyncTask<Void, Void, MagiskEnvironmentInfo>() {
+            @Override
+            protected MagiskEnvironmentInfo doInBackground(Void... unused) {
+                return MagiskEnvironmentScanner.scan(MainActivity.this);
+            }
+
+            @Override
+            protected void onPostExecute(MagiskEnvironmentInfo info) {
+                StringBuilder report = new StringBuilder();
+                report.append("MAGISK & ZYGISK INDICATORS\\n\\n");
+                append(report, "Magisk app", info.magiskAppStatus);
+                append(report, "Filesystem markers", info.filesystemMarkers);
+                append(report, "Mount hints", info.mountHints);
+                append(report, "Zygisk assessment", info.zygiskStatus);
+                report.append("\\nLIMITATIONS\\n");
+                report.append(info.limitations);
+                magiskDiagnosticsText.setText(report.toString());
+                magiskDiagnosticsButton.setEnabled(true);
+            }
+        }.execute();
+    }
 
     private void runRootDiagnostics() {
         rootDiagnosticsText.setText(
