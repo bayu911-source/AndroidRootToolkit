@@ -4,7 +4,7 @@ A multi-brand Android device information scanner and root-compatibility research
 
 > **Safety scope:** ART is a read-only research assistant. It does not unlock bootloaders, patch images, flash partitions, or grant root. An OEM catalog match, filename, header parse or checksum is not proof that a particular device can be rooted.
 
-## Version 1.0.0
+## Version 1.1.0
 
 - Language: Java
 - UI: Android XML
@@ -16,6 +16,15 @@ A multi-brand Android device information scanner and root-compatibility research
 - Offline OEM catalog: 17 manufacturer families
 
 ## Features
+
+### Magisk & Zygisk Indicators (read-only)
+- Checks whether the known official Magisk package ID `com.topjohnwu.magisk` is visible to PackageManager.
+- Checks common Magisk filesystem marker paths, subject to app sandbox visibility.
+- Scans the current process mount table for visible Magisk-related mount hints, with bounded line and result counts.
+- Reports Zygisk as not directly verifiable from an ordinary app sandbox; does not infer that Zygisk is enabled from unrelated indicators.
+- Does not execute `su`, request root access, install modules or change device state.
+
+**Magisk/Zygisk limitations:** Package visibility and SELinux may hide indicators. A missing marker does not prove Magisk is absent, and a visible marker does not prove root access works. The scanner cannot reliably establish whether Zygisk is enabled or active.
 
 ### Root Environment & ADB Diagnostics (read-only)
 - Checks common system paths for an `su` binary without executing it or requesting superuser access.
@@ -99,8 +108,9 @@ AndroidRootToolkit/
 3. Ensure the Android API 28 platform is available in AIDE. If not, change `target=android-28` to an installed platform target.
 4. Press **Run**.
 5. Tap **SCAN DEVICE** to inspect the phone.
-6. Tap **RUN READ-ONLY DIAGNOSTICS** to inspect root/ADB indicators, boot state and SELinux without requesting root access.
-7. Tap **SELECT FIRMWARE FILE** and choose a raw `.img` file to inspect its boot header, or a ZIP package to list candidate image names. Large files may take time to hash and copy to private cache.
+6. Tap **SCAN MAGISK INDICATORS** to check visible Magisk markers and mount hints.
+7. Tap **RUN READ-ONLY DIAGNOSTICS** to inspect root/ADB indicators, boot state and SELinux without requesting root access.
+8. Tap **SELECT FIRMWARE FILE** and choose a raw `.img` file to inspect its boot header, or a ZIP package to list candidate image names. Large files may take time to hash and copy to private cache.
 
 The file picker uses Android's Storage Access Framework. The app reads only the file selected by the user and does not require broad storage access. Temporary analysis copies are stored in app-private cache and deleted after processing.
 
@@ -164,12 +174,13 @@ The displayed `Build.BOOTLOADER` value is informational and is not a reliable un
 3. Firmware metadata and image identification — implemented (filename, archive entry listing and SHA-256 only)
 4. Android boot and vendor boot header inspection — implemented (read-only structural parsing)
 5. Gradle build configuration while preserving the AIDE source layout — implemented
-6. Root environment & ADB diagnostics — implemented (read-only indicators; no `su` execution)
-7. AVB header, descriptor parsing, vbmeta digest comparison and embedded-key RSA signature verification — implemented (supported SHA-256/SHA-512 and RSA sizes); trusted-key pinning, partition hash/hashtree validation and chained vbmeta trust validation — planned
-8. Magisk documentation/integration workflow — planned
-9. Bootloader state guidance — planned
-10. External fastboot bridge with explicit confirmation and safeguards — planned
-11. Root verification and recovery guidance — planned
+6. Magisk & Zygisk indicator scan — implemented (heuristic, read-only; Zygisk state not directly verifiable)
+7. Root environment & ADB diagnostics — implemented (read-only indicators; no `su` execution)
+8. AVB header, descriptor parsing, vbmeta digest comparison and embedded-key RSA signature verification — implemented (supported SHA-256/SHA-512 and RSA sizes); trusted-key pinning, partition hash/hashtree validation and chained vbmeta trust validation — planned
+9. Magisk documentation/integration workflow — planned
+10. Bootloader state guidance — planned
+11. External fastboot bridge with explicit confirmation and safeguards — planned
+12. Root verification and recovery guidance — planned
 
 ## License
 
