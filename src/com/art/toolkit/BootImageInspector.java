@@ -7,7 +7,11 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.RandomAccessFile;
+import java.math.BigInteger;
+import java.security.KeyFactory;
 import java.security.MessageDigest;
+import java.security.Signature;
+import java.security.spec.RSAPublicKeySpec;
 import java.util.Locale;
 
 /**
@@ -392,7 +396,7 @@ public final class BootImageInspector {
                 algorithm, hashOffset, hashSize, signatureOffset,
                 signatureSize, publicKeyOffset, publicKeySize,
                 metadataOffset, metadataSize);
-        info.validation = "VBMeta header and descriptor parsing were checked. Digest comparison is reported separately; RSA signature authenticity and trust in the embedded key are not verified.";
+        info.validation = "VBMeta structure, digest and embedded-key RSA signature were assessed where supported. A valid signature does not establish trust in the embedded key or verify partition contents.";
     }
 
     private static void inspectAvbDigestAndKey(
@@ -458,6 +462,7 @@ public final class BootImageInspector {
         if (hashName != null) {
             if (hashSize != expectedDigestSize) {
                 info.avbDigestVerification = "INVALID: stored digest length does not match " + hashName + ".";
+                info.avbSignatureAssessment = "UNVERIFIABLE: stored digest length is invalid.";
             } else {
                 MessageDigest digest = MessageDigest.getInstance(hashName);
                 digest.update(readBytes(input, 0, 256));
@@ -468,12 +473,18 @@ public final class BootImageInspector {
                 info.avbDigestVerification = constantTimeEquals(calculated, stored)
                         ? "MATCH: calculated " + hashName + " digest matches the stored vbmeta digest."
                         : "MISMATCH: calculated " + hashName + " digest does not match the stored vbmeta digest.";
-            }
 
-            if (signatureSize != expectedKeyBits / 8) {
-                info.avbSignatureAssessment = "INCONSISTENT: signature length does not match the RSA key size expected by " + info.avbAlgorithm + ". RSA signature itself is not verified.";
-            } else {
-                info.avbSignatureAssessment = "Signature block length is consistent with the selected RSA algorithm. RSA signature authenticity is NOT verified.";
+                if (signatureSize != expectedKeyBits / 8) {
+                    info.avbSignatureAssessment = "UNVERIFIABLE: signature length does not match the RSA key size expected by " + info.avbAlgorithm + ".";
+                } else if (!info.avbDigestVerification.startsWith("MATCH:")) {
+                    info.avbSignatureAssessment = "NOT VERIFIED: digest mismatch; RSA signature verification was skipped.";
+                } else {
+                    info.avbSignatureAssessment = verifyAvbRsaSignature(
+                            input, auxStart, info.avbAuxBlockSize,
+                            signatureOffset, signatureSize,
+                            publicKeyOffset, publicKeySize,
+                            expectedKeyBits, hashName);
+                }
             }
         }
 
@@ -485,6 +496,91 @@ public final class BootImageInspector {
         }
         info.avbPublicKeyMetadataPreview = hexPreview(
                 input, metadataAbsolute, metadataSize, 48);
+    }
+
+    /**
+     * Verifies the AVB PKCS#1 v1.5 signature over the vbmeta header and
+     * auxiliary block using the RSA key embedded in the same vbmeta image.
+     * A successful result is a cryptographic match only; it does not establish
+     * that the embedded key is trusted by the device or user.
+     */
+    private static String verifyAvbRsaSignature(
+            RandomAccessFile input,
+            long auxStart,
+            long auxSize,
+            long signatureOffset,
+            long signatureSize,
+            long publicKeyOffset,
+            long publicKeySize,
+            int expectedBits,
+            String hashName) {
+        try {
+            long keyAbsolute = safeAdd(auxStart, publicKeyOffset);
+            if (keyAbsolute < 0 || publicKeySize < 8L) {
+                return "UNVERIFIABLE: embedded AVB RSA public key is missing or truncated.";
+            }
+
+            long bits = beU32(input, keyAbsolute);
+            long modulusBytesLong = bits / 8L;
+            long expectedBlobSize = safeAdd(8L,
+                    safeMultiply(2L, modulusBytesLong));
+            if (bits != expectedBits || expectedBlobSize != publicKeySize
+                    || modulusBytesLong <= 0 || modulusBytesLong > 1024L) {
+                return "UNVERIFIABLE: embedded RSA key structure or modulus size is inconsistent with the selected AVB algorithm.";
+            }
+
+            byte[] modulusBytes = readBytes(input, keyAbsolute + 8L,
+                    (int) modulusBytesLong);
+            BigInteger modulus = new BigInteger(1, modulusBytes);
+            if (modulus.bitLength() != expectedBits || !modulus.testBit(0)) {
+                return "UNVERIFIABLE: embedded RSA modulus is malformed.";
+            }
+
+            BigInteger exponent = BigInteger.valueOf(65537L);
+            java.security.PublicKey publicKey = KeyFactory.getInstance("RSA")
+                    .generatePublic(new RSAPublicKeySpec(modulus, exponent));
+
+            long signatureAbsolute = safeAdd(256L, signatureOffset);
+            if (signatureAbsolute < 0 || signatureSize != modulusBytesLong) {
+                return "UNVERIFIABLE: signature range or length is inconsistent.";
+            }
+            byte[] signatureBytes = readBytes(input, signatureAbsolute,
+                    (int) signatureSize);
+
+            String jcaAlgorithm = hashName.replace("-", "") + "withRSA";
+            Signature verifier = Signature.getInstance(jcaAlgorithm);
+            verifier.initVerify(publicKey);
+            verifier.update(readBytes(input, 0, 256));
+            updateSignatureFromFile(verifier, input, auxStart, auxSize);
+
+            return verifier.verify(signatureBytes)
+                    ? "VALID: RSA PKCS#1 v1.5 signature matches the embedded public key. Key trust is NOT established."
+                    : "INVALID: RSA signature does not match the embedded public key.";
+        } catch (Exception verificationError) {
+            return "UNVERIFIABLE: RSA verification could not be completed ("
+                    + verificationError.getClass().getSimpleName() + ").";
+        }
+    }
+
+    private static void updateSignatureFromFile(
+            Signature verifier, RandomAccessFile input,
+            long offset, long length) throws Exception {
+        long end = safeAdd(offset, length);
+        if (offset < 0 || length < 0 || end < 0 || end > input.length()) {
+            throw new java.io.IOException("Signature input range is outside the vbmeta file.");
+        }
+        input.seek(offset);
+        byte[] buffer = new byte[16384];
+        long remaining = length;
+        while (remaining > 0) {
+            int wanted = (int) Math.min(buffer.length, remaining);
+            int count = input.read(buffer, 0, wanted);
+            if (count < 0) {
+                throw new java.io.EOFException("Unexpected end of auxiliary block during signature verification.");
+            }
+            verifier.update(buffer, 0, count);
+            remaining -= count;
+        }
     }
 
     private static void updateDigestFromFile(
