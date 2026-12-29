@@ -7,6 +7,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.RandomAccessFile;
+import java.security.MessageDigest;
 import java.util.Locale;
 
 /**
@@ -382,7 +383,180 @@ public final class BootImageInspector {
         }
 
         parseAvbDescriptors(input, info, auxStart, descriptorsOffset, descriptorsSize);
-        info.validation = "VBMeta fixed header, descriptor structures and metadata ranges are structurally plausible. Cryptographic signatures, descriptor payload authenticity and rollback policy are not verified.";
+        inspectAvbDigestAndKey(input, info, authSize, auxStart,
+                algorithm, hashOffset, hashSize, signatureOffset,
+                signatureSize, publicKeyOffset, publicKeySize,
+                metadataOffset, metadataSize);
+        info.validation = "VBMeta header and descriptor structures passed bounds checks. Digest result is reported separately; RSA signature authenticity and trust in the embedded key are not verified.";
+    }
+
+    private static void inspectAvbDigestAndKey(
+            RandomAccessFile input,
+            BootImageInfo info,
+            long authSize,
+            long auxStart,
+            long algorithm,
+            long hashOffset,
+            long hashSize,
+            long signatureOffset,
+            long signatureSize,
+            long publicKeyOffset,
+            long publicKeySize,
+            long metadataOffset,
+            long metadataSize) throws Exception {
+        String hashName = null;
+        int expectedDigestSize = 0;
+        int expectedKeyBits = 0;
+
+        switch ((int) algorithm) {
+            case 0:
+                info.avbDigestVerification = "Algorithm NONE: vbmeta is unsigned; no digest verification is applicable.";
+                info.avbSignatureAssessment = "No signature algorithm is selected.";
+                break;
+            case 1:
+                hashName = "SHA-256";
+                expectedDigestSize = 32;
+                expectedKeyBits = 2048;
+                break;
+            case 2:
+                hashName = "SHA-256";
+                expectedDigestSize = 32;
+                expectedKeyBits = 4096;
+                break;
+            case 3:
+                hashName = "SHA-256";
+                expectedDigestSize = 32;
+                expectedKeyBits = 8192;
+                break;
+            case 4:
+                hashName = "SHA-512";
+                expectedDigestSize = 64;
+                expectedKeyBits = 2048;
+                break;
+            case 5:
+                hashName = "SHA-512";
+                expectedDigestSize = 64;
+                expectedKeyBits = 4096;
+                break;
+            case 6:
+                hashName = "SHA-512";
+                expectedDigestSize = 64;
+                expectedKeyBits = 8192;
+                break;
+            default:
+                info.avbDigestVerification = "Unsupported AVB algorithm; digest not checked.";
+                info.avbSignatureAssessment = "Unsupported AVB algorithm; signature not assessed.";
+        }
+
+        if (hashName != null) {
+            if (hashSize != expectedDigestSize) {
+                info.avbDigestVerification = "INVALID: stored digest length does not match " + hashName + ".";
+            } else {
+                MessageDigest digest = MessageDigest.getInstance(hashName);
+                digest.update(readBytes(input, 0, 256));
+                updateDigestFromFile(digest, input, auxStart, info.avbAuxBlockSize);
+                byte[] calculated = digest.digest();
+                byte[] stored = readBytes(input, 256L + hashOffset,
+                        expectedDigestSize);
+                info.avbDigestVerification = constantTimeEquals(calculated, stored)
+                        ? "MATCH: calculated " + hashName + " digest matches the stored vbmeta digest."
+                        : "MISMATCH: calculated " + hashName + " digest does not match the stored vbmeta digest.";
+            }
+
+            if (signatureSize != expectedKeyBits / 8) {
+                info.avbSignatureAssessment = "INCONSISTENT: signature length does not match the RSA key size expected by " + info.avbAlgorithm + ". RSA signature itself is not verified.";
+            } else {
+                info.avbSignatureAssessment = "Signature block length is consistent with the selected RSA algorithm. RSA signature authenticity is NOT verified.";
+            }
+        }
+
+        inspectAvbPublicKey(input, info, auxStart, publicKeyOffset,
+                publicKeySize, expectedKeyBits);
+        info.avbPublicKeyMetadataPreview = hexPreview(
+                input, auxStart + metadataOffset, metadataSize, 48);
+    }
+
+    private static void updateDigestFromFile(
+            MessageDigest digest, RandomAccessFile input,
+            long offset, long length) throws Exception {
+        if (offset < 0 || length < 0 || safeAdd(offset, length) > input.length()) {
+            throw new java.io.IOException("Digest input range is outside the vbmeta file.");
+        }
+        input.seek(offset);
+        byte[] buffer = new byte[16384];
+        long remaining = length;
+        while (remaining > 0) {
+            int wanted = (int) Math.min(buffer.length, remaining);
+            int count = input.read(buffer, 0, wanted);
+            if (count < 0) {
+                throw new java.io.EOFException("Unexpected end of auxiliary block during digest calculation.");
+            }
+            digest.update(buffer, 0, count);
+            remaining -= count;
+        }
+    }
+
+    private static boolean constantTimeEquals(byte[] first, byte[] second) {
+        if (first == null || second == null || first.length != second.length) {
+            return false;
+        }
+        int difference = 0;
+        for (int i = 0; i < first.length; i++) {
+            difference |= first[i] ^ second[i];
+        }
+        return difference == 0;
+    }
+
+    private static void inspectAvbPublicKey(
+            RandomAccessFile input,
+            BootImageInfo info,
+            long auxStart,
+            long keyOffset,
+            long keySize,
+            int expectedBits) throws Exception {
+        if (keySize < 8L) {
+            info.avbPublicKeyAssessment = "Missing or truncated AVB RSA public key.";
+            return;
+        }
+        long absolute = safeAdd(auxStart, keyOffset);
+        long bits = beU32(input, absolute);
+        long modulusBytes = bits / 8L;
+        long expectedSize = safeAdd(8L, safeMultiply(2L, modulusBytes));
+        if ((bits != 2048 && bits != 4096 && bits != 8192)
+                || (bits % 8L) != 0 || expectedSize != keySize) {
+            info.avbPublicKeyAssessment = "INVALID: embedded public-key structure or modulus length is inconsistent.";
+            return;
+        }
+        if (expectedBits > 0 && bits != expectedBits) {
+            info.avbPublicKeyAssessment = "INCONSISTENT: key modulus is " + bits
+                    + " bits, but selected algorithm expects " + expectedBits + " bits.";
+        } else {
+            info.avbPublicKeyAssessment = "RSA public-key structure is plausible (" + bits
+                    + " bits, exponent 65537 by AVB format). Key trust is not established.";
+        }
+        MessageDigest fingerprint = MessageDigest.getInstance("SHA-256");
+        updateDigestFromFile(fingerprint, input, absolute, keySize);
+        info.avbPublicKeyFingerprint = toHex(fingerprint.digest());
+    }
+
+    private static String hexPreview(
+            RandomAccessFile input, long offset, long length, int maxBytes)
+            throws Exception {
+        if (length == 0) {
+            return "(none)";
+        }
+        int count = (int) Math.min(length, (long) maxBytes);
+        byte[] bytes = readBytes(input, offset, count);
+        String value = toHex(bytes);
+        return length > count ? value + "... (" + length + " bytes total)" : value;
+    }
+
+    private static String toHex(byte[] bytes) {
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < bytes.length; i++) {
+            result.append(String.format(Locale.US, "%02x", bytes[i] & 0xff));
+        }
+        return result.toString();
     }
 
     private static void parseAvbDescriptors(
