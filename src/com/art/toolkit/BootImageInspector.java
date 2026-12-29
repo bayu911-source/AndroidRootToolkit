@@ -526,6 +526,10 @@ public final class BootImageInspector {
             long keyOffset,
             long keySize,
             int expectedBits) throws Exception {
+        if (keySize == 0 && expectedBits == 0) {
+            info.avbPublicKeyAssessment = "No embedded RSA key is expected for algorithm NONE or an unsupported algorithm.";
+            return;
+        }
         if (keySize < 8L) {
             info.avbPublicKeyAssessment = "Missing or truncated AVB RSA public key.";
             return;
