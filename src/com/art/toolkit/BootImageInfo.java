@@ -25,5 +25,19 @@ public class BootImageInfo {
     public String cmdline;
     public String validation;
     public String avbStatus;
+    public boolean vbmetaHeaderParsed;
+    public String avbRequiredVersion;
+    public String avbAlgorithm;
+    public String avbReleaseString;
+    public long avbAuthBlockSize;
+    public long avbAuxBlockSize;
+    public long avbRollbackIndex;
+    public long avbFlags;
+    public long avbRollbackIndexLocation;
+    public long avbDescriptorsSize;
+    public long avbPublicKeySize;
+    public long avbPublicKeyMetadataSize;
+    public long avbHashSize;
+    public long avbSignatureSize;
     public String warning;
 }
