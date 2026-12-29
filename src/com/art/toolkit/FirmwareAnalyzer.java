@@ -1,21 +1,26 @@
 package com.art.toolkit;
 
+import android.content.Context;
 import android.content.ContentResolver;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.OpenableColumns;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.security.MessageDigest;
+import java.util.Enumeration;
 import java.util.Locale;
 import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
+import java.util.zip.ZipFile;
 
 /**
- * Read-only firmware file analyzer.
+ * Read-only firmware analyzer.
  *
- * It calculates a SHA-256 digest for the selected file and, for ZIP files,
- * lists relevant image entry names. It never extracts, patches or flashes data.
+ * SHA-256 is calculated from the selected bytes. For ZIP files, the archive
+ * is temporarily copied to the app cache so ZipFile can inspect its central
+ * directory without decompressing or extracting archive entries.
  */
 public final class FirmwareAnalyzer {
 
@@ -27,62 +32,89 @@ public final class FirmwareAnalyzer {
     }
 
     public static FirmwareInfo analyze(
-            ContentResolver resolver,
+            Context context,
             Uri uri) throws Exception {
 
-        if (resolver == null || uri == null) {
+        if (context == null || uri == null) {
             throw new IllegalArgumentException("A valid file URI is required.");
         }
 
+        ContentResolver resolver = context.getContentResolver();
         FirmwareInfo info = new FirmwareInfo();
         info.fileName = getDisplayName(resolver, uri);
 
         String lowerName = info.fileName.toLowerCase(Locale.US);
         info.imageType = identifyImageType(lowerName);
-        info.containerType = lowerName.endsWith(".zip")
+        boolean isZip = lowerName.endsWith(".zip");
+        info.containerType = isZip
                 ? "ZIP archive"
                 : "Single file / unknown container";
 
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        File temporaryZip = null;
         InputStream input = resolver.openInputStream(uri);
 
         if (input == null) {
             throw new IllegalStateException("Android could not open the selected file.");
         }
 
+        FileOutputStream tempOutput = null;
+
         try {
+            if (isZip) {
+                temporaryZip = File.createTempFile(
+                        "art-firmware-", ".zip", context.getCacheDir());
+                tempOutput = new FileOutputStream(temporaryZip);
+            }
+
             byte[] buffer = new byte[BUFFER_SIZE];
             int count;
 
             while ((count = input.read(buffer)) != -1) {
                 digest.update(buffer, 0, count);
                 info.sizeBytes += count;
+
+                if (tempOutput != null) {
+                    tempOutput.write(buffer, 0, count);
+                }
+            }
+
+            if (tempOutput != null) {
+                tempOutput.flush();
             }
         } finally {
             input.close();
+            if (tempOutput != null) {
+                tempOutput.close();
+            }
         }
 
-        info.sha256 = toHex(digest.digest());
+        try {
+            info.sha256 = toHex(digest.digest());
 
-        if ("ZIP archive".equals(info.containerType)) {
-            scanZipEntries(resolver, uri, info);
-        } else if (!"Unknown image type".equals(info.imageType)) {
-            info.imageCandidates.add(info.fileName);
+            if (isZip && temporaryZip != null) {
+                scanZipEntries(temporaryZip, info);
+            } else if (!"Unknown image type".equals(info.imageType)) {
+                info.imageCandidates.add(info.fileName);
+            }
+
+            if ("Unknown image type".equals(info.imageType) && !isZip) {
+                info.assessment =
+                        "File hashed successfully, but its filename is not a recognized Android boot image.";
+            } else {
+                info.assessment =
+                        "File metadata and SHA-256 calculated. Firmware compatibility is not established by this analysis.";
+            }
+
+            info.warning =
+                    "A matching filename or checksum does not prove that an image belongs to this device or firmware build. Do not flash based on this report.";
+
+            return info;
+        } finally {
+            if (temporaryZip != null && temporaryZip.exists()) {
+                temporaryZip.delete();
+            }
         }
-
-        if ("Unknown image type".equals(info.imageType)
-                && !"ZIP archive".equals(info.containerType)) {
-            info.assessment =
-                    "File hashed successfully, but its filename is not a recognized Android boot image.";
-        } else {
-            info.assessment =
-                    "File metadata and SHA-256 calculated. Firmware compatibility is not established by this analysis.";
-        }
-
-        info.warning =
-                "A matching filename or checksum does not prove that an image belongs to this device or firmware build. Do not flash based on this report.";
-
-        return info;
     }
 
     private static String getDisplayName(
@@ -120,57 +152,47 @@ public final class FirmwareAnalyzer {
     }
 
     private static String identifyImageType(String name) {
-        if (name.endsWith("/init_boot.img")
-                || name.equals("init_boot.img")) {
+        if (name.endsWith("/init_boot.img") || name.equals("init_boot.img")) {
             return "init_boot.img";
         }
-        if (name.endsWith("/vendor_boot.img")
-                || name.equals("vendor_boot.img")) {
+        if (name.endsWith("/vendor_boot.img") || name.equals("vendor_boot.img")) {
             return "vendor_boot.img";
         }
-        if (name.endsWith("/boot.img")
-                || name.equals("boot.img")) {
+        if (name.endsWith("/boot.img") || name.equals("boot.img")) {
             return "boot.img";
         }
-        if (name.endsWith("/recovery.img")
-                || name.equals("recovery.img")) {
+        if (name.endsWith("/recovery.img") || name.equals("recovery.img")) {
             return "recovery.img";
         }
-        if (name.endsWith("/dtbo.img")
-                || name.equals("dtbo.img")) {
+        if (name.endsWith("/dtbo.img") || name.equals("dtbo.img")) {
             return "dtbo.img";
         }
-        if (name.endsWith("/vbmeta.img")
-                || name.equals("vbmeta.img")) {
+        if (name.endsWith("/vbmeta.img") || name.equals("vbmeta.img")) {
             return "vbmeta.img";
         }
         return "Unknown image type";
     }
 
     private static void scanZipEntries(
-            ContentResolver resolver,
-            Uri uri,
+            File archive,
             FirmwareInfo info) throws Exception {
 
-        InputStream raw = resolver.openInputStream(uri);
-        if (raw == null) {
-            throw new IllegalStateException("Could not reopen ZIP archive.");
-        }
-
-        ZipInputStream zip = new ZipInputStream(raw);
+        ZipFile zip = new ZipFile(archive);
         try {
-            ZipEntry entry;
-            while ((entry = zip.getNextEntry()) != null) {
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+
+            while (entries.hasMoreElements()
+                    && info.imageCandidates.size() < MAX_CANDIDATES) {
+                ZipEntry entry = entries.nextElement();
+
                 if (!entry.isDirectory()) {
                     String name = entry.getName();
                     String lower = name.toLowerCase(Locale.US);
 
-                    if (isRelevantImage(lower)
-                            && info.imageCandidates.size() < MAX_CANDIDATES) {
+                    if (isRelevantImage(lower)) {
                         info.imageCandidates.add(name);
                     }
                 }
-                zip.closeEntry();
             }
         } finally {
             zip.close();
