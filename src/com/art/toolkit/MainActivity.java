@@ -197,10 +197,30 @@ public class MainActivity extends Activity {
                             ? "Not available"
                             : String.valueOf(bootInfo.headerVersion));
             append(report, "Image size", formatBytes(bootInfo.fileSize));
-            append(report, "Kernel size", formatBytes(bootInfo.kernelSize));
-            append(report, "Ramdisk size", formatBytes(bootInfo.ramdiskSize));
 
-            if (bootInfo.headerVersion >= 0
+            if (bootInfo.vendorBootImage) {
+                append(report, "Vendor ramdisk size",
+                        formatBytes(bootInfo.vendorRamdiskSize));
+                append(report, "Page size", String.valueOf(bootInfo.pageSize));
+                append(report, "DTB size", formatBytes(bootInfo.dtbSize));
+                append(report, "DTB address",
+                        String.format(java.util.Locale.US, "0x%016x", bootInfo.dtbAddress));
+                if (bootInfo.headerVersion >= 4) {
+                    append(report, "Vendor ramdisk table size",
+                            formatBytes(bootInfo.vendorRamdiskTableSize));
+                    append(report, "Vendor ramdisk table entries",
+                            String.valueOf(bootInfo.vendorRamdiskTableEntryCount));
+                    append(report, "Bootconfig size",
+                            formatBytes(bootInfo.bootconfigSize));
+                }
+                append(report, "Kernel command line", bootInfo.cmdline);
+            } else {
+                append(report, "Kernel size", formatBytes(bootInfo.kernelSize));
+                append(report, "Ramdisk size", formatBytes(bootInfo.ramdiskSize));
+            }
+
+            if (!bootInfo.vendorBootImage
+                    && bootInfo.headerVersion >= 0
                     && bootInfo.headerVersion <= 2) {
                 append(report, "Second stage size",
                         formatBytes(bootInfo.secondSize));
@@ -212,7 +232,8 @@ public class MainActivity extends Activity {
                 if (bootInfo.headerVersion >= 2) {
                     append(report, "DTB size", formatBytes(bootInfo.dtbSize));
                 }
-            } else if (bootInfo.headerVersion >= 3) {
+            } else if (!bootInfo.vendorBootImage
+                    && bootInfo.headerVersion >= 3) {
                 append(report, "Page size", String.valueOf(bootInfo.pageSize));
                 if (bootInfo.headerVersion >= 4) {
                     append(report, "Boot signature size",
