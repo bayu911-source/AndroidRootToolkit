@@ -263,7 +263,12 @@ public class MainActivity extends Activity {
                 report.append("\nAVB DESCRIPTORS\n");
                 append(report, "Descriptor count", String.valueOf(bootInfo.avbDescriptorCount));
                 append(report, "Descriptor summary", bootInfo.avbDescriptorSummary);
-                report.append("Descriptor contents are parsed for metadata display only; hashes, signatures and partition contents are not verified.\n");
+                append(report, "Digest verification", bootInfo.avbDigestVerification);
+                append(report, "Signature assessment", bootInfo.avbSignatureAssessment);
+                append(report, "Public key assessment", bootInfo.avbPublicKeyAssessment);
+                append(report, "Public key SHA-256 fingerprint", bootInfo.avbPublicKeyFingerprint);
+                append(report, "Public key metadata preview (hex)", bootInfo.avbPublicKeyMetadataPreview);
+                report.append("Descriptor metadata is parsed read-only. The vbmeta digest is checked when a supported algorithm is present; RSA signature authenticity and partition contents are not verified.\n");
                 report.append("Note: metadata ranges are checked structurally only; signature authenticity and descriptor semantics are not verified.\n");
             }
 
