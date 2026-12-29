@@ -264,7 +264,7 @@ public class MainActivity extends Activity {
                 append(report, "Descriptor count", String.valueOf(bootInfo.avbDescriptorCount));
                 append(report, "Descriptor summary", bootInfo.avbDescriptorSummary);
                 append(report, "Digest verification", bootInfo.avbDigestVerification);
-                append(report, "Signature assessment", bootInfo.avbSignatureAssessment);
+                append(report, "RSA signature verification", bootInfo.avbSignatureAssessment);
                 append(report, "Public key assessment", bootInfo.avbPublicKeyAssessment);
                 append(report, "Public key SHA-256 fingerprint", bootInfo.avbPublicKeyFingerprint);
                 append(report, "Public key metadata preview (hex)", bootInfo.avbPublicKeyMetadataPreview);
