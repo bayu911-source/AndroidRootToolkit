@@ -145,12 +145,12 @@ public class MainActivity extends Activity {
             @Override
             protected void onPostExecute(MagiskEnvironmentInfo info) {
                 StringBuilder report = new StringBuilder();
-                report.append("MAGISK & ZYGISK INDICATORS\\n\\n");
+                report.append("MAGISK & ZYGISK INDICATORS\n\n");
                 append(report, "Magisk app", info.magiskAppStatus);
                 append(report, "Filesystem markers", info.filesystemMarkers);
                 append(report, "Mount hints", info.mountHints);
                 append(report, "Zygisk assessment", info.zygiskStatus);
-                report.append("\\nLIMITATIONS\\n");
+                report.append("\nLIMITATIONS\n");
                 report.append(info.limitations);
                 magiskDiagnosticsText.setText(report.toString());
                 magiskDiagnosticsButton.setEnabled(true);
