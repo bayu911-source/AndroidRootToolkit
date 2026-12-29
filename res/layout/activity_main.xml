@@ -44,5 +44,21 @@
             android:textSize="14sp"
             android:textIsSelectable="true" />
 
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="20dp"
+            android:background="#455A64" />
+
+        <TextView
+            android:id="@+id/profileText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="OFFLINE OEM CATALOG&#10;&#10;Scan your device to look up its manufacturer profile."
+            android:textColor="#B2DFDB"
+            android:textSize="14sp"
+            android:textIsSelectable="true" />
+
     </LinearLayout>
 </ScrollView>
