@@ -131,7 +131,19 @@ public class MainActivity extends Activity {
                     try {
                         FirmwareInfo info = FirmwareAnalyzer.analyze(
                                 MainActivity.this, uris[0]);
-                        return formatFirmwareReport(info);
+
+                        BootImageInfo bootInfo = null;
+                        String lowerName = info.fileName == null
+                                ? "" : info.fileName.toLowerCase(java.util.Locale.US);
+
+                        if (!"ZIP archive".equals(info.containerType)
+                                && (lowerName.endsWith(".img")
+                                    || lowerName.endsWith(".bin"))) {
+                            bootInfo = BootImageInspector.inspect(
+                                    MainActivity.this, uris[0]);
+                        }
+
+                        return formatFirmwareReport(info, bootInfo);
                     } catch (Exception error) {
                         return "FIRMWARE ANALYSIS ERROR\n\n"
                                 + error.getClass().getSimpleName()
@@ -148,7 +160,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    private String formatFirmwareReport(FirmwareInfo info) {
+    private String formatFirmwareReport(
+            FirmwareInfo info, BootImageInfo bootInfo) {
         StringBuilder report = new StringBuilder();
 
         report.append("FIRMWARE ANALYSIS\n\n");
