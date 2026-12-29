@@ -128,18 +128,29 @@ public final class BootImageInspector {
             return;
         }
 
-        long kernelSize = u32(input, 8);
-        long ramdiskSize = u32(input, 16);
-        long secondSize = u32(input, 24);
-        long pageSize = u32(input, 36);
         long headerVersion = u32(input, 40);
-        long osVersionRaw = u32(input, 44);
-
         if (headerVersion > 4) {
             info.format = "Android boot image (unknown header version)";
             info.headerVersion = (int) headerVersion;
             info.validation = "Header version is newer than the parser supports.";
             return;
+        }
+
+        long kernelSize = u32(input, 8);
+        long ramdiskSize;
+        long secondSize = 0;
+        long pageSize;
+        long osVersionRaw;
+
+        if (headerVersion <= 2) {
+            ramdiskSize = u32(input, 16);
+            secondSize = u32(input, 24);
+            pageSize = u32(input, 36);
+            osVersionRaw = u32(input, 44);
+        } else {
+            ramdiskSize = u32(input, 12);
+            pageSize = 4096L;
+            osVersionRaw = u32(input, 16);
         }
 
         info.headerVersion = (int) headerVersion;
@@ -172,6 +183,13 @@ public final class BootImageInspector {
 
             if (headerVersion >= 1) {
                 info.recoveryDtboSize = u32(input, 1632);
+                long declaredHeaderSize = u32(input, 1644);
+                long expectedLegacyHeader = headerVersion == 1
+                        ? LEGACY_HEADER_SIZE_V1 : LEGACY_HEADER_SIZE_V2;
+                if (declaredHeaderSize != expectedLegacyHeader) {
+                    info.validation = "Legacy header_size field does not match the expected structure.";
+                    return;
+                }
             }
             if (headerVersion >= 2) {
                 info.dtbSize = u32(input, 1648);
