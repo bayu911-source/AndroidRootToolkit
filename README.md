@@ -36,7 +36,7 @@ A multi-brand Android device information scanner and root-compatibility research
 
 **Diagnostics limitations:** An absent `su` binary does not prove that root is unavailable; a present binary does not prove that root works. The app deliberately does not execute `su`, because doing so may trigger a superuser authorization prompt. Bootloader properties can be missing, vendor-specific or spoofed. ADB being enabled does not prove a host is connected. SELinux status may be unavailable due to platform restrictions.
 
-## Features
+## Existing Toolkit Features
 
 ### Device Scanner
 Reads manufacturer, brand, model, device codename, product, board, hardware, Android version, SDK, security patch, build fingerprint, bootloader string and CPU ABIs.
