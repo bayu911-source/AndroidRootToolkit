@@ -479,7 +479,7 @@ public final class BootImageInspector {
     private static void updateDigestFromFile(
             MessageDigest digest, RandomAccessFile input,
             long offset, long length) throws Exception {
-        if (offset < 0 || length < 0 || safeAdd(offset, length) > input.length()) {
+        long end = safeAdd(offset, length);\n        if (offset < 0 || length < 0 || end < 0 || end > input.length()) {
             throw new java.io.IOException("Digest input range is outside the vbmeta file.");
         }
         input.seek(offset);
@@ -593,7 +593,7 @@ public final class BootImageInspector {
             count++;
             if (count <= 20) {
                 if (summary.length() > 0) {
-                    summary.append("\\n");
+                    summary.append("\n");
                 }
                 summary.append(count).append(". ").append(detail);
             }
@@ -605,7 +605,7 @@ public final class BootImageInspector {
 
         info.avbDescriptorCount = count;
         if (count > 20) {
-            summary.append("\\n... and ").append(count - 20).append(" more descriptor(s).");
+            summary.append("\n... and ").append(count - 20).append(" more descriptor(s).");
         }
         info.avbDescriptorSummary = count == 0
                 ? "No descriptors present."
