@@ -97,7 +97,11 @@ public final class BootImageInspector {
             } else if (startsWith(first, "AVB0")) {
                 info.recognized = true;
                 info.format = "Android Verified Boot vbmeta image";
-                info.validation = "AVB0 magic found. Full vbmeta descriptors and signature verification are not implemented.";
+                if (input.length() < 256L) {
+                    info.validation = "AVB0 magic found, but the file is shorter than the fixed vbmeta header.";
+                } else {
+                    info.validation = "AVB0 magic and minimum header length found. Descriptors and signatures are not verified.";
+                }
                 info.avbStatus = "VBMeta header marker detected; signature not verified";
             } else {
                 info.recognized = false;
@@ -300,6 +304,13 @@ public final class BootImageInspector {
                 info.validation = "Vendor ramdisk table declares entries but has a zero entry size.";
                 return;
             }
+            long requiredTableBytes = safeMultiply(
+                    info.vendorRamdiskTableEntryCount, entrySize);
+            if (requiredTableBytes < 0
+                    || requiredTableBytes > info.vendorRamdiskTableSize) {
+                info.validation = "Vendor ramdisk table entry count and entry size exceed the declared table size.";
+                return;
+            }
         }
 
         long required = safeAdd(expectedHeader, info.vendorRamdiskSize);
@@ -361,6 +372,16 @@ public final class BootImageInspector {
             return -1;
         }
         return a + b;
+    }
+
+    private static long safeMultiply(long a, long b) {
+        if (a < 0 || b < 0) {
+            return -1;
+        }
+        if (a != 0 && b > Long.MAX_VALUE / a) {
+            return -1;
+        }
+        return a * b;
     }
 
     private static boolean isValidPageSize(long value) {
