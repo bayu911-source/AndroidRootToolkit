@@ -382,12 +382,17 @@ public final class BootImageInspector {
             return;
         }
 
-        parseAvbDescriptors(input, info, auxStart, descriptorsOffset, descriptorsSize);
+        try {
+            parseAvbDescriptors(input, info, auxStart, descriptorsOffset, descriptorsSize);
+        } catch (Exception descriptorError) {
+            info.avbDescriptorSummary = "Descriptor parsing failed: "
+                    + String.valueOf(descriptorError.getMessage());
+        }
         inspectAvbDigestAndKey(input, info, authSize, auxStart,
                 algorithm, hashOffset, hashSize, signatureOffset,
                 signatureSize, publicKeyOffset, publicKeySize,
                 metadataOffset, metadataSize);
-        info.validation = "VBMeta header and descriptor structures passed bounds checks. Digest result is reported separately; RSA signature authenticity and trust in the embedded key are not verified.";
+        info.validation = "VBMeta header and descriptor parsing were checked. Digest comparison is reported separately; RSA signature authenticity and trust in the embedded key are not verified.";
     }
 
     private static void inspectAvbDigestAndKey(
@@ -410,8 +415,10 @@ public final class BootImageInspector {
 
         switch ((int) algorithm) {
             case 0:
-                info.avbDigestVerification = "Algorithm NONE: vbmeta is unsigned; no digest verification is applicable.";
-                info.avbSignatureAssessment = "No signature algorithm is selected.";
+                info.avbDigestVerification = (hashSize == 0 && signatureSize == 0)
+                        ? "Algorithm NONE: vbmeta is unsigned; no digest verification is applicable."
+                        : "INCONSISTENT: algorithm NONE should not declare hash or signature data.";
+                info.avbSignatureAssessment = "No signature algorithm is selected; no RSA signature verification is applicable.";
                 break;
             case 1:
                 hashName = "SHA-256";
