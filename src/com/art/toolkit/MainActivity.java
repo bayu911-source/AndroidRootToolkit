@@ -18,6 +18,8 @@ public class MainActivity extends Activity {
     private TextView firmwareText;
     private Button scanButton;
     private Button selectFirmwareButton;
+    private Button rootDiagnosticsButton;
+    private TextView rootDiagnosticsText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -30,11 +32,22 @@ public class MainActivity extends Activity {
         scanButton = (Button) findViewById(R.id.scanButton);
         selectFirmwareButton =
                 (Button) findViewById(R.id.selectFirmwareButton);
+        rootDiagnosticsButton =
+                (Button) findViewById(R.id.rootDiagnosticsButton);
+        rootDiagnosticsText =
+                (TextView) findViewById(R.id.rootDiagnosticsText);
 
         scanButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 runScanner();
+            }
+        });
+
+        rootDiagnosticsButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                runRootDiagnostics();
             }
         });
 
@@ -101,6 +114,43 @@ public class MainActivity extends Activity {
         profile.append("They are not proof that a particular model or firmware can be rooted.");
 
         profileText.setText(profile.toString());
+    }
+
+
+    private void runRootDiagnostics() {
+        rootDiagnosticsText.setText(
+                "Running read-only environment checks...");
+        rootDiagnosticsButton.setEnabled(false);
+
+        new AsyncTask<Void, Void, RootEnvironmentInfo>() {
+            @Override
+            protected RootEnvironmentInfo doInBackground(Void... unused) {
+                return RootEnvironmentScanner.scan(MainActivity.this);
+            }
+
+            @Override
+            protected void onPostExecute(RootEnvironmentInfo info) {
+                StringBuilder report = new StringBuilder();
+                report.append("ROOT ENVIRONMENT & ADB DIAGNOSTICS\\n\\n");
+                append(report, "su binary indicator", info.suBinaryStatus);
+                append(report, "Detected paths", info.suBinaryLocations);
+                append(report, "Build type", info.buildType);
+                append(report, "Build tags", info.buildTags);
+                append(report, "USB debugging", info.adbStatus);
+                append(report, "ADB TCP port", info.adbTcpPort);
+                append(report, "USB configuration", info.usbConfig);
+                append(report, "Bootloader locked property", info.bootloaderLock);
+                append(report, "vbmeta device state", info.vbmetaDeviceState);
+                append(report, "Verified boot state", info.verifiedBootState);
+                append(report, "ro.debuggable", info.debuggable);
+                append(report, "SELinux", info.selinuxStatus);
+                report.append("\\nLIMITATIONS\\n");
+                report.append(info.warning);
+                report.append("\\n\\nNo root command was executed. No setting or partition was changed.");
+                rootDiagnosticsText.setText(report.toString());
+                rootDiagnosticsButton.setEnabled(true);
+            }
+        }.execute();
     }
 
     private void openFirmwarePicker() {
