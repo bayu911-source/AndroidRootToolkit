@@ -187,7 +187,51 @@ public class MainActivity extends Activity {
         report.append(info.assessment);
         report.append("\n\nSAFETY WARNING\n");
         report.append(info.warning);
-        report.append("\n\nNo archive was extracted and no partition was modified.");
+        if (bootInfo != null) {
+            report.append("\n\nANDROID BOOT IMAGE INSPECTION\n\n");
+            append(report, "Recognized", String.valueOf(bootInfo.recognized));
+            append(report, "Format", bootInfo.format);
+            append(report, "Magic", bootInfo.magic);
+            append(report, "Header version",
+                    bootInfo.headerVersion < 0
+                            ? "Not available"
+                            : String.valueOf(bootInfo.headerVersion));
+            append(report, "Image size", formatBytes(bootInfo.fileSize));
+            append(report, "Kernel size", formatBytes(bootInfo.kernelSize));
+            append(report, "Ramdisk size", formatBytes(bootInfo.ramdiskSize));
+
+            if (bootInfo.headerVersion >= 0
+                    && bootInfo.headerVersion <= 2) {
+                append(report, "Second stage size",
+                        formatBytes(bootInfo.secondSize));
+                append(report, "Page size", String.valueOf(bootInfo.pageSize));
+                if (bootInfo.headerVersion >= 1) {
+                    append(report, "Recovery DTBO size",
+                            formatBytes(bootInfo.recoveryDtboSize));
+                }
+                if (bootInfo.headerVersion >= 2) {
+                    append(report, "DTB size", formatBytes(bootInfo.dtbSize));
+                }
+            } else if (bootInfo.headerVersion >= 3) {
+                append(report, "Page size", String.valueOf(bootInfo.pageSize));
+                if (bootInfo.headerVersion >= 4) {
+                    append(report, "Boot signature size",
+                            formatBytes(bootInfo.signatureSize));
+                }
+                append(report, "OS version", bootInfo.osVersion);
+                append(report, "Security patch encoded", bootInfo.securityPatch);
+                append(report, "Kernel command line", bootInfo.cmdline);
+            }
+
+            append(report, "Header validation", bootInfo.validation);
+            append(report, "AVB marker", bootInfo.avbStatus);
+            append(report, "Inspector warning", bootInfo.warning);
+        } else if ("ZIP archive".equals(info.containerType)) {
+            report.append("\n\nANDROID BOOT IMAGE INSPECTION\n");
+            report.append("Skipped: select an extracted .img file to inspect its boot header.\n");
+        }
+
+        report.append("\nNo partition was modified.");
 
         return report.toString();
     }
