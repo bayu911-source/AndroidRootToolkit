@@ -9,6 +9,7 @@ import android.widget.TextView;
 public class MainActivity extends Activity {
 
     private TextView outputText;
+    private TextView profileText;
     private Button scanButton;
 
     @Override
@@ -17,6 +18,7 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
 
         outputText = (TextView) findViewById(R.id.outputText);
+        profileText = (TextView) findViewById(R.id.profileText);
         scanButton = (Button) findViewById(R.id.scanButton);
 
         scanButton.setOnClickListener(new View.OnClickListener() {
@@ -67,9 +69,21 @@ public class MainActivity extends Activity {
         text.append("\nSAFETY NOTICE\n");
         text.append("This scan is informational only. ");
         text.append("The bootloader property does not prove unlock state. ");
-        text.append("No root, unlock or flashing operation was performed.");
+        text.append("No root, unlock, patch or flashing operation was performed.");
 
         outputText.setText(text.toString());
+
+        StringBuilder profile = new StringBuilder();
+        profile.append("OFFLINE OEM CATALOG\n\n");
+        append(profile, "Database version", DeviceProfileDatabase.DATABASE_VERSION);
+        append(profile, "OEM profiles", String.valueOf(result.catalogVersion));
+        append(profile, "Matched profile", result.profileName);
+        append(profile, "Profile ID", result.profileId == null ? "None" : result.profileId);
+        append(profile, "Verification note", result.profileNote);
+        profile.append("\nCatalog matches identify OEM families only. ");
+        profile.append("They are not proof that a particular model or firmware can be rooted.");
+
+        profileText.setText(profile.toString());
     }
 
     private void append(StringBuilder text, String label, String value) {
