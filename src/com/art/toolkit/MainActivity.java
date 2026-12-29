@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
             @Override
             protected void onPostExecute(RootEnvironmentInfo info) {
                 StringBuilder report = new StringBuilder();
-                report.append("ROOT ENVIRONMENT & ADB DIAGNOSTICS\\n\\n");
+                report.append("ROOT ENVIRONMENT & ADB DIAGNOSTICS\n\n");
                 append(report, "su binary indicator", info.suBinaryStatus);
                 append(report, "Detected paths", info.suBinaryLocations);
                 append(report, "Build type", info.buildType);
@@ -144,9 +144,9 @@ public class MainActivity extends Activity {
                 append(report, "Verified boot state", info.verifiedBootState);
                 append(report, "ro.debuggable", info.debuggable);
                 append(report, "SELinux", info.selinuxStatus);
-                report.append("\\nLIMITATIONS\\n");
+                report.append("\nLIMITATIONS\n");
                 report.append(info.warning);
-                report.append("\\n\\nNo root command was executed. No setting or partition was changed.");
+                report.append("\n\nNo root command was executed. No setting or partition was changed.");
                 rootDiagnosticsText.setText(report.toString());
                 rootDiagnosticsButton.setEnabled(true);
             }
