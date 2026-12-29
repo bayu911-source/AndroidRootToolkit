@@ -95,14 +95,7 @@ public final class BootImageInspector {
             } else if (startsWith(first, "VNDRBOOT")) {
                 parseVendorBootImage(input, info);
             } else if (startsWith(first, "AVB0")) {
-                info.recognized = true;
-                info.format = "Android Verified Boot vbmeta image";
-                if (input.length() < 256L) {
-                    info.validation = "AVB0 magic found, but the file is shorter than the fixed vbmeta header.";
-                } else {
-                    info.validation = "AVB0 magic and minimum header length found. Descriptors and signatures are not verified.";
-                }
-                info.avbStatus = "VBMeta header marker detected; signature not verified";
+                parseVbmeta(input, info);
             } else {
                 info.recognized = false;
                 info.format = "Unknown image format";
@@ -326,6 +319,127 @@ public final class BootImageInspector {
         byte[] commandLine = readBytes(input, 28, 2048);
         info.cmdline = trimAscii(commandLine);
         info.validation = "Vendor boot header fields and declared component bounds are plausible. This is not a cryptographic or device compatibility validation.";
+    }
+
+    private static void parseVbmeta(
+            RandomAccessFile input, BootImageInfo info) throws Exception {
+        info.recognized = true;
+        info.format = "Android Verified Boot vbmeta image";
+        info.avbStatus = "VBMeta header marker detected; signature not verified";
+
+        if (input.length() < 256L) {
+            info.validation = "AVB0 magic found, but the file is shorter than the fixed 256-byte vbmeta header.";
+            return;
+        }
+
+        long requiredMajor = beU32(input, 4);
+        long requiredMinor = beU32(input, 8);
+        long authSize = beU64(input, 12);
+        long auxSize = beU64(input, 20);
+        long algorithm = beU32(input, 28);
+        long hashOffset = beU64(input, 32);
+        long hashSize = beU64(input, 40);
+        long signatureOffset = beU64(input, 48);
+        long signatureSize = beU64(input, 56);
+        long publicKeyOffset = beU64(input, 64);
+        long publicKeySize = beU64(input, 72);
+        long metadataOffset = beU64(input, 80);
+        long metadataSize = beU64(input, 88);
+        long descriptorsOffset = beU64(input, 96);
+        long descriptorsSize = beU64(input, 104);
+
+        info.avbRequiredVersion = requiredMajor + "." + requiredMinor;
+        info.avbAuthBlockSize = authSize;
+        info.avbAuxBlockSize = auxSize;
+        info.avbAlgorithm = avbAlgorithmName(algorithm);
+        info.avbRollbackIndex = beU64(input, 112);
+        info.avbFlags = beU32(input, 120);
+        info.avbRollbackIndexLocation = beU32(input, 124);
+        info.avbHashSize = hashSize;
+        info.avbSignatureSize = signatureSize;
+        info.avbPublicKeySize = publicKeySize;
+        info.avbPublicKeyMetadataSize = metadataSize;
+        info.avbDescriptorsSize = descriptorsSize;
+        info.avbReleaseString = trimAscii(readBytes(input, 128, 48));
+        info.vbmetaHeaderParsed = true;
+
+        long authEnd = safeAdd(256L, authSize);
+        long auxStart = authEnd < 0 ? -1 : authEnd;
+        long auxEnd = auxStart < 0 ? -1 : safeAdd(auxStart, auxSize);
+        if (authSize < 0 || auxSize < 0 || authEnd < 0
+                || auxEnd < 0 || auxEnd > input.length()) {
+            info.validation = "VBMeta header decoded, but authentication/auxiliary block sizes exceed the file or unsigned 64-bit values are unsupported.";
+            return;
+        }
+
+        if (!rangeWithin(authSize, hashOffset, hashSize)
+                || !rangeWithin(authSize, signatureOffset, signatureSize)
+                || !rangeWithin(auxSize, publicKeyOffset, publicKeySize)
+                || !rangeWithin(auxSize, metadataOffset, metadataSize)
+                || !rangeWithin(auxSize, descriptorsOffset, descriptorsSize)) {
+            info.validation = "VBMeta header decoded, but one or more metadata offset/size pairs exceed their declared block.";
+            return;
+        }
+
+        info.validation = "VBMeta fixed header, block lengths and metadata ranges are structurally plausible. Cryptographic signatures, descriptor contents and rollback policy are not verified.";
+    }
+
+    private static boolean rangeWithin(long blockSize, long offset, long size) {
+        if (blockSize < 0 || offset < 0 || size < 0) {
+            return false;
+        }
+        long end = safeAdd(offset, size);
+        return end >= 0 && end <= blockSize;
+    }
+
+    private static String avbAlgorithmName(long id) {
+        switch ((int) id) {
+            case 0: return "0 - NONE";
+            case 1: return "1 - SHA256_RSA2048";
+            case 2: return "2 - SHA256_RSA4096";
+            case 3: return "3 - SHA256_RSA8192";
+            case 4: return "4 - SHA512_RSA2048";
+            case 5: return "5 - SHA512_RSA4096";
+            case 6: return "6 - SHA512_RSA8192";
+            default: return "Unknown (" + id + ")";
+        }
+    }
+
+    private static long beU32(RandomAccessFile input, long offset)
+            throws Exception {
+        input.seek(offset);
+        int b0 = input.read();
+        int b1 = input.read();
+        int b2 = input.read();
+        int b3 = input.read();
+        if ((b0 | b1 | b2 | b3) < 0) {
+            throw new java.io.EOFException("Unexpected end of vbmeta header.");
+        }
+        return ((long) b0 << 24)
+                | ((long) b1 << 16)
+                | ((long) b2 << 8)
+                | (long) b3;
+    }
+
+    private static long beU64(RandomAccessFile input, long offset)
+            throws Exception {
+        input.seek(offset);
+        int b0 = input.read();
+        if (b0 < 0) {
+            throw new java.io.EOFException("Unexpected end of vbmeta header.");
+        }
+        if (b0 >= 128) {
+            return -1L;
+        }
+        long value = b0;
+        for (int i = 1; i < 8; i++) {
+            int next = input.read();
+            if (next < 0) {
+                throw new java.io.EOFException("Unexpected end of vbmeta header.");
+            }
+            value = (value << 8) | (long) next;
+        }
+        return value;
     }
 
     private static long u64(RandomAccessFile input, long offset)
