@@ -462,7 +462,7 @@ public final class BootImageInspector {
             return "Unknown descriptor (tag " + tag + "), " + following + " bytes";
         }
 
-        if (following + 16L < fixedSize) {
+        if (following < fixedSize - 16L) {
             throw new java.io.IOException(type + " descriptor is shorter than its fixed structure.");
         }
 
