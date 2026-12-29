@@ -12,6 +12,12 @@ public class BootImageInfo {
     public long recoveryDtboSize;
     public long dtbSize;
     public long signatureSize;
+    public long vendorRamdiskSize;
+    public long vendorRamdiskTableSize;
+    public long vendorRamdiskTableEntryCount;
+    public long bootconfigSize;
+    public long dtbAddress;
+    public boolean vendorBootImage;
     public long pageSize;
     public long osVersionRaw;
     public String osVersion;
