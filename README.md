@@ -50,7 +50,7 @@ Recognizes 17 OEM families: Samsung, Xiaomi/Redmi/POCO, Google Pixel, OnePlus, O
 - Verify supported AVB RSA PKCS#1 v1.5 signatures (SHA-256/SHA-512 with 2048/4096/8192-bit RSA) using the public key embedded in vbmeta, after the vbmeta digest matches.
 - Copy the selected image to private cache for random-access parsing, then delete the temporary copy.
 
-**Inspector limitations:** This is structural inspection only. It does not decompress ramdisks, fully parse vendor ramdisk table entries, decode OTA payloads, verify partition hash/hashtree payloads, verify RSA signatures, establish trust in a public key, enforce rollback indexes, or establish device/firmware compatibility. AVB metadata range checks do not verify the authenticity of the vbmeta image. Header size and component-bound checks are plausibility checks, not proof of image integrity.
+**Inspector limitations:** This is a read-only inspection tool. It does not decompress ramdisks, fully parse vendor ramdisk table entries, decode OTA payloads, verify partition hash/hashtree payloads, establish trust in an embedded public key, validate chained vbmeta trust, enforce rollback indexes, or establish device/firmware compatibility. An RSA result of `VALID` means only that the signature matches the public key embedded in that vbmeta image; it does not prove that the key is trusted. AVB metadata range checks and header/component-bound checks are not proof of image or device integrity.
 
 ## Project layout (AIDE classic Android project)
 
