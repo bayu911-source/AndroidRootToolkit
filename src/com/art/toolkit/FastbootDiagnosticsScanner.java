@@ -124,12 +124,20 @@ public final class FastbootDiagnosticsScanner {
     }
 
     private static String assess(String locked, String vbmeta, String verified) {
-        if ("0".equals(locked) || "unlocked".equalsIgnoreCase(vbmeta)
-                || "orange".equalsIgnoreCase(verified)) {
+        boolean unlocked = "0".equals(locked)
+                || "unlocked".equalsIgnoreCase(vbmeta)
+                || "orange".equalsIgnoreCase(verified);
+        boolean isLocked = "1".equals(locked)
+                || "locked".equalsIgnoreCase(vbmeta)
+                || "green".equalsIgnoreCase(verified);
+
+        if (unlocked && isLocked) {
+            return "INDETERMINATE - boot-state indicators conflict";
+        }
+        if (unlocked) {
             return "Indicators suggest an UNLOCKED boot state; confirm with vendor procedure";
         }
-        if ("1".equals(locked) || "locked".equalsIgnoreCase(vbmeta)
-                || "green".equalsIgnoreCase(verified)) {
+        if (isLocked) {
             return "Indicators suggest a LOCKED boot state; confirm with vendor procedure";
         }
         return "INDETERMINATE - required bootloader properties are missing or ambiguous";
