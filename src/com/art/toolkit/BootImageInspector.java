@@ -472,14 +472,19 @@ public final class BootImageInspector {
 
         inspectAvbPublicKey(input, info, auxStart, publicKeyOffset,
                 publicKeySize, expectedKeyBits);
+        long metadataAbsolute = safeAdd(auxStart, metadataOffset);
+        if (metadataAbsolute < 0) {
+            throw new java.io.IOException("Public key metadata offset overflow.");
+        }
         info.avbPublicKeyMetadataPreview = hexPreview(
-                input, auxStart + metadataOffset, metadataSize, 48);
+                input, metadataAbsolute, metadataSize, 48);
     }
 
     private static void updateDigestFromFile(
             MessageDigest digest, RandomAccessFile input,
             long offset, long length) throws Exception {
-        long end = safeAdd(offset, length);\n        if (offset < 0 || length < 0 || end < 0 || end > input.length()) {
+        long end = safeAdd(offset, length);
+        if (offset < 0 || length < 0 || end < 0 || end > input.length()) {
             throw new java.io.IOException("Digest input range is outside the vbmeta file.");
         }
         input.seek(offset);
