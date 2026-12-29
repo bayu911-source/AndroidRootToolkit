@@ -4,7 +4,7 @@ A multi-brand Android device information scanner and root-compatibility research
 
 > **Safety scope:** ART is a read-only research assistant. It does not unlock bootloaders, patch images, flash partitions, or grant root. An OEM catalog match, filename, header parse or checksum is not proof that a particular device can be rooted.
 
-## Version 0.5.0
+## Version 0.6.0
 
 - Language: Java
 - UI: Android XML
@@ -39,9 +39,12 @@ Recognizes 17 OEM families: Samsung, Xiaomi/Redmi/POCO, Google Pixel, OnePlus, O
 - For modern boot images, read encoded OS version, encoded security patch, command line and v4 boot signature size.
 - Detect vendor boot magic `VNDRBOOT` and parse vendor boot header versions 3 and 4, including vendor ramdisk, DTB, ramdisk table and bootconfig sizes.
 - Detect AVB vbmeta magic `AVB0` and the AVB footer marker `AVBf`.
+- Parse the fixed 256-byte vbmeta header: required libavb version, authentication/auxiliary block sizes, algorithm ID, rollback index, flags and rollback-index location.
+- Report hash/signature sizes, public-key and public-key-metadata sizes, descriptor block size and release string.
+- Validate declared block lengths and metadata offset/size ranges against their containing blocks without loading the metadata blocks into memory.
 - Copy the selected image to private cache for random-access parsing, then delete the temporary copy.
 
-**Inspector limitations:** This is structural inspection only. It does not decompress ramdisks, fully parse vendor ramdisk table entries, decode OTA payloads, parse all AVB descriptors, verify cryptographic signatures, validate rollback indexes, or establish device/firmware compatibility. AVB magic/footer detection is not signature verification. Header size and component-bound checks are plausibility checks, not proof of image integrity.
+**Inspector limitations:** This is structural inspection only. It does not decompress ramdisks, fully parse vendor ramdisk table entries, decode OTA payloads, interpret individual AVB descriptor contents, verify cryptographic signatures, establish trust in a public key, enforce rollback indexes, or establish device/firmware compatibility. AVB metadata range checks do not verify the authenticity of the vbmeta image. Header size and component-bound checks are plausibility checks, not proof of image integrity.
 
 ## Project layout (AIDE classic Android project)
 
@@ -142,7 +145,7 @@ The displayed `Build.BOOTLOADER` value is informational and is not a reliable un
 3. Firmware metadata and image identification — implemented (filename, archive entry listing and SHA-256 only)
 4. Android boot and vendor boot header inspection — implemented (read-only structural parsing)
 5. Gradle build configuration while preserving the AIDE source layout — implemented
-6. Full AVB metadata and signature verification — planned
+6. AVB fixed-header metadata parsing and range checks — implemented (no cryptographic verification); full descriptor parsing and signature verification — planned
 7. Magisk documentation/integration workflow — planned
 8. Bootloader state guidance — planned
 9. External fastboot bridge with explicit confirmation and safeguards — planned
