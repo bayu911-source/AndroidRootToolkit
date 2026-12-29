@@ -92,6 +92,8 @@ public final class BootImageInspector {
 
             if (startsWith(first, "ANDROID!")) {
                 parseBootImage(input, info);
+            } else if (startsWith(first, "VNDRBOOT")) {
+                parseVendorBootImage(input, info);
             } else if (startsWith(first, "AVB0")) {
                 info.recognized = true;
                 info.format = "Android Verified Boot vbmeta image";
@@ -245,6 +247,81 @@ public final class BootImageInspector {
 
             info.validation = "Modern header fields and declared component bounds are plausible. This is not a cryptographic or device compatibility validation.";
         }
+    }
+
+    private static void parseVendorBootImage(
+            RandomAccessFile input, BootImageInfo info) throws Exception {
+        info.recognized = true;
+        info.vendorBootImage = true;
+        info.magic = "VNDRBOOT";
+        info.format = "Android vendor boot image";
+
+        if (input.length() < 2112L) {
+            info.validation = "VNDRBOOT magic found, but the file is shorter than a vendor boot v3 header.";
+            return;
+        }
+
+        long version = u32(input, 8);
+        info.headerVersion = (int) version;
+        if (version != 3 && version != 4) {
+            info.validation = "Unsupported vendor boot header version. This inspector supports versions 3 and 4.";
+            return;
+        }
+
+        info.pageSize = u32(input, 12);
+        info.vendorRamdiskSize = u32(input, 24);
+        long declaredHeaderSize = u32(input, 2096);
+        info.dtbSize = u32(input, 2100);
+        info.dtbAddress = u64(input, 2104);
+
+        long expectedHeader = version == 3 ? 2112L : 2128L;
+        if (version == 4 && input.length() < expectedHeader) {
+            info.validation = "Vendor boot v4 header is truncated.";
+            return;
+        }
+
+        if (!isValidPageSize(info.pageSize)) {
+            info.validation = "Vendor boot page_size is invalid or unsupported.";
+            return;
+        }
+
+        if (declaredHeaderSize != expectedHeader) {
+            info.validation = "Vendor boot header_size field does not match the expected version structure.";
+            return;
+        }
+
+        if (version == 4) {
+            info.vendorRamdiskTableSize = u32(input, 2112);
+            info.vendorRamdiskTableEntryCount = u32(input, 2116);
+            long entrySize = u32(input, 2120);
+            info.bootconfigSize = u32(input, 2124);
+
+            if (info.vendorRamdiskTableEntryCount > 0 && entrySize == 0) {
+                info.validation = "Vendor ramdisk table declares entries but has a zero entry size.";
+                return;
+            }
+        }
+
+        long required = safeAdd(expectedHeader, info.vendorRamdiskSize);
+        required = safeAdd(required, info.dtbSize);
+        required = safeAdd(required, info.vendorRamdiskTableSize);
+        required = safeAdd(required, info.bootconfigSize);
+
+        if (required < 0 || required > input.length()) {
+            info.validation = "Declared vendor ramdisk, DTB, table or bootconfig sizes exceed the available file length.";
+            return;
+        }
+
+        byte[] commandLine = readBytes(input, 28, 2048);
+        info.cmdline = trimAscii(commandLine);
+        info.validation = "Vendor boot header fields and declared component bounds are plausible. This is not a cryptographic or device compatibility validation.";
+    }
+
+    private static long u64(RandomAccessFile input, long offset)
+            throws Exception {
+        long low = u32(input, offset);
+        long high = u32(input, offset + 4);
+        return low | (high << 32);
     }
 
     private static long calculateLegacyMinimum(
