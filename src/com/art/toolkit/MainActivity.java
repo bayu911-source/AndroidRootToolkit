@@ -147,15 +147,15 @@ public class MainActivity extends Activity {
         DeviceSpecificProfile specific =
                 DeviceSpecificProfileDatabase.find(device);
         StringBuilder specificReport = new StringBuilder();
-        specificReport.append("DEVICE-SPECIFIC IDENTITY PROFILE\\n\\n");
+        specificReport.append("DEVICE-SPECIFIC IDENTITY PROFILE\n\n");
         append(specificReport, "Database version",
                 DeviceSpecificProfileDatabase.DATABASE_VERSION);
         append(specificReport, "Reference records",
                 String.valueOf(DeviceSpecificProfileDatabase.size()));
         if (specific == null) {
-            specificReport.append("No exact device profile matched.\\n");
+            specificReport.append("No exact device profile matched.\n");
             specificReport.append("This does not mean the device is unsupported. ");
-            specificReport.append("The current v1.3.0 identity catalog contains selected Google Pixel records only.\\n");
+            specificReport.append("The current v1.3.0 identity catalog contains selected Google Pixel records only.\n");
         } else {
             append(specificReport, "Profile ID", specific.id);
             append(specificReport, "Manufacturer", specific.manufacturer);
@@ -165,7 +165,7 @@ public class MainActivity extends Activity {
             append(specificReport, "Evidence level", specific.evidenceLevel);
             append(specificReport, "Note", specific.note);
         }
-        specificReport.append("\\nThis is an identity reference, not root compatibility certification. ");
+        specificReport.append("\nThis is an identity reference, not root compatibility certification. ");
         specificReport.append("It does not validate region, carrier, firmware fingerprint, partition layout or unlock policy.");
         deviceSpecificProfileText.setText(specificReport.toString());
     }
