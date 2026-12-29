@@ -2,9 +2,9 @@
 
 A multi-brand Android device information scanner and root-compatibility research assistant, designed to be edited in **AIDE**.
 
-> **Safety scope:** ART is a read-only research assistant. It does not unlock bootloaders, patch images, flash partitions, or grant root. An OEM catalog match is not a certification that a particular device can be rooted.
+> **Safety scope:** ART is a read-only research assistant. It does not unlock bootloaders, patch images, flash partitions, or grant root. An OEM catalog match or firmware filename is not proof that a particular device can be rooted.
 
-## Version 0.2.0
+## Version 0.3.0
 
 - Language: Java
 - UI: Android XML
@@ -19,34 +19,16 @@ A multi-brand Android device information scanner and root-compatibility research
 Reads manufacturer, brand, model, device codename, product, board, hardware, Android version, SDK, security patch, build fingerprint, bootloader string and CPU ABIs.
 
 ### Multi-Brand OEM Catalog
-The offline database currently recognizes these manufacturer families:
+Recognizes 17 OEM families: Samsung, Xiaomi/Redmi/POCO, Google Pixel, OnePlus, OPPO, realme, vivo, Infinix, TECNO, Motorola, ASUS, Sony, Nothing, Huawei, HONOR, Lenovo and HMD/Nokia. Family recognition is not device-specific root certification.
 
-- Samsung
-- Xiaomi / Redmi / POCO
-- Google Pixel
-- OnePlus
-- OPPO
-- realme
-- vivo
-- Infinix
-- TECNO
-- Motorola
-- ASUS
-- Sony
-- Nothing
-- Huawei
-- HONOR
-- Lenovo
-- HMD / Nokia
+### Firmware Analyzer (read-only)
+- Select a file using Android Storage Access Framework; no broad storage permission is requested.
+- Calculate file size and SHA-256 by streaming the selected file.
+- Recognize common image filenames: `boot.img`, `init_boot.img`, `vendor_boot.img`, `recovery.img`, `dtbo.img` and `vbmeta.img`.
+- For ZIP archives, list matching image entry names and `payload.bin` without extracting the archive.
+- Does not patch, unpack, write, or flash image data.
 
-The catalog stores OEM aliases and a research note for each family. It intentionally does not contain blanket claims such as "root supported". Exact model, region, chipset, firmware build, partition layout and bootloader policy must be verified separately.
-
-### Compatibility Engine
-- Matches manufacturer and brand values against the offline catalog.
-- Reports missing or unrecognized OEM profiles.
-- Returns conservative status labels.
-- Does not infer bootloader unlock state from `Build.BOOTLOADER`.
-- Never initiates a root, unlock, patch or flashing operation.
+**Important:** SHA-256 proves file identity for comparison; it does not prove that a file is authentic or compatible. The current analyzer does not parse Android boot image headers, AVB metadata, sparse image structures, OTA payload contents, or firmware build fingerprints embedded in vendor-specific packages.
 
 ## Project layout (AIDE classic Android project)
 
@@ -62,7 +44,9 @@ AndroidRootToolkit/
 │   ├── DeviceScanner.java
 │   ├── DeviceProfile.java
 │   ├── DeviceProfileDatabase.java
-│   └── CompatibilityEngine.java
+│   ├── CompatibilityEngine.java
+│   ├── FirmwareInfo.java
+│   └── FirmwareAnalyzer.java
 └── res/
     ├── layout/activity_main.xml
     └── values/strings.xml
@@ -72,22 +56,23 @@ AndroidRootToolkit/
 
 1. Download the repository ZIP or clone it to your Android device.
 2. Extract it and open the folder containing `AndroidManifest.xml` and `project.properties` in AIDE.
-3. Ensure the Android API 28 platform is available in AIDE. If not, change `target=android-28` in `project.properties` to an installed platform target.
+3. Ensure the Android API 28 platform is available in AIDE. If not, change `target=android-28` to an installed platform target.
 4. Press **Run**.
-5. Tap **SCAN DEVICE**. The screen shows device information, compatibility assessment and OEM catalog match.
+5. Tap **SCAN DEVICE** to inspect the phone.
+6. Tap **SELECT FIRMWARE FILE** and choose an image or ZIP package. Large files may take time to hash.
 
-If your AIDE version creates a different project structure, create a classic Java Android project and copy the files into the corresponding `src`, `res` and manifest locations.
+The file picker uses Android's Storage Access Framework. The app reads only the file selected by the user and does not require broad storage access.
 
-## Understanding the result
+## Compatibility result meanings
 
 - `NOT VERIFIED`: required device identification data is missing.
-- `OEM PROFILE NOT FOUND`: the manufacturer/brand is not in the offline catalog. This does not mean root is impossible.
-- `NEEDS VERIFICATION`: an OEM family may match, but required firmware data is unavailable.
-- `OEM PROFILE FOUND - DEVICE NOT VERIFIED`: the OEM family matched. This is not model-specific compatibility approval.
+- `OEM PROFILE NOT FOUND`: manufacturer/brand is not in the offline catalog; this does not mean root is impossible.
+- `NEEDS VERIFICATION`: required firmware/device information is incomplete.
+- `OEM PROFILE FOUND - DEVICE NOT VERIFIED`: OEM family matched, but model-specific compatibility is not certified.
 
 ## Important limitations
 
-The OEM catalog is a family-level index, not a verified device database. The displayed `Build.BOOTLOADER` value is informational and is not a reliable unlocked/locked-state detector. A future device-specific profile must cite or record exact model code, codename, region/carrier variant, firmware fingerprint, chipset, partition layout, boot image provenance and official bootloader policy.
+The displayed `Build.BOOTLOADER` value is informational and is not a reliable unlocked/locked-state detector. The firmware analyzer uses filenames and hashes only; it does not prove model, region, firmware-build or partition compatibility. A future verified device profile must record exact model code, codename, region/carrier variant, firmware fingerprint, chipset, partition layout, boot image provenance and bootloader policy.
 
 ## Safety
 
@@ -101,12 +86,12 @@ The OEM catalog is a family-level index, not a verified device database. The dis
 
 1. Device Scanner — implemented
 2. OEM compatibility catalog — implemented (family-level, unverified)
-3. Firmware metadata and image identification — planned, read-only
-4. Magisk documentation/integration workflow — planned
-5. Bootloader state guidance — planned
-6. External fastboot bridge with explicit confirmation and safeguards — planned
-7. Root verification — planned
-8. Recovery and backup guidance — planned
+3. Firmware metadata and image identification — implemented (filename, archive entry listing and SHA-256 only)
+4. Boot image header and AVB metadata inspection — planned, read-only
+5. Magisk documentation/integration workflow — planned
+6. Bootloader state guidance — planned
+7. External fastboot bridge with explicit confirmation and safeguards — planned
+8. Root verification and recovery guidance — planned
 
 ## License
 
