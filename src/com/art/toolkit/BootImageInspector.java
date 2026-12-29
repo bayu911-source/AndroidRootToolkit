@@ -381,7 +381,181 @@ public final class BootImageInspector {
             return;
         }
 
-        info.validation = "VBMeta fixed header, block lengths and metadata ranges are structurally plausible. Cryptographic signatures, descriptor contents and rollback policy are not verified.";
+        parseAvbDescriptors(input, info, auxStart, descriptorsOffset, descriptorsSize);
+        info.validation = "VBMeta fixed header, descriptor structures and metadata ranges are structurally plausible. Cryptographic signatures, descriptor payload authenticity and rollback policy are not verified.";
+    }
+
+    private static void parseAvbDescriptors(
+            RandomAccessFile input,
+            BootImageInfo info,
+            long auxStart,
+            long descriptorsOffset,
+            long descriptorsSize) throws Exception {
+        long cursor = 0;
+        long count = 0;
+        StringBuilder summary = new StringBuilder();
+
+        while (cursor < descriptorsSize) {
+            long remaining = descriptorsSize - cursor;
+            if (remaining < 16L) {
+                throw new java.io.IOException("AVB descriptor area ends with an incomplete descriptor header.");
+            }
+
+            long absolute = safeAdd(auxStart, safeAdd(descriptorsOffset, cursor));
+            if (absolute < 0) {
+                throw new java.io.IOException("AVB descriptor offset overflow.");
+            }
+            long tag = beU64(input, absolute);
+            long following = beU64(input, absolute + 8);
+            if (following < 0 || (following & 7L) != 0) {
+                throw new java.io.IOException("AVB descriptor has an invalid or unsupported length.");
+            }
+            long total = safeAdd(16L, following);
+            if (total < 16L || total > remaining) {
+                throw new java.io.IOException("AVB descriptor length exceeds the descriptor block.");
+            }
+
+            String detail = describeAvbDescriptor(input, absolute, tag, following);
+            count++;
+            if (count <= 20) {
+                if (summary.length() > 0) {
+                    summary.append("\\n");
+                }
+                summary.append(count).append(". ").append(detail);
+            }
+            cursor = safeAdd(cursor, total);
+            if (cursor < 0) {
+                throw new java.io.IOException("AVB descriptor cursor overflow.");
+            }
+        }
+
+        info.avbDescriptorCount = count;
+        if (count > 20) {
+            summary.append("\\n... and ").append(count - 20).append(" more descriptor(s).");
+        }
+        info.avbDescriptorSummary = count == 0
+                ? "No descriptors present."
+                : summary.toString();
+    }
+
+    private static String describeAvbDescriptor(
+            RandomAccessFile input, long offset, long tag, long following)
+            throws Exception {
+        String type;
+        long fixedSize;
+        if (tag == 0) {
+            type = "Property";
+            fixedSize = 32L;
+        } else if (tag == 1) {
+            type = "Hashtree";
+            fixedSize = 180L;
+        } else if (tag == 2) {
+            type = "Hash";
+            fixedSize = 132L;
+        } else if (tag == 3) {
+            type = "Kernel command line";
+            fixedSize = 24L;
+        } else if (tag == 4) {
+            type = "Chain partition";
+            fixedSize = 92L;
+        } else {
+            return "Unknown descriptor (tag " + tag + "), " + following + " bytes";
+        }
+
+        if (following + 16L < fixedSize) {
+            throw new java.io.IOException(type + " descriptor is shorter than its fixed structure.");
+        }
+
+        if (tag == 0) {
+            long keyLength = beU64(input, offset + 16);
+            long valueLength = beU64(input, offset + 24);
+            long needed = safeAdd(2L, safeAdd(keyLength, valueLength));
+            if (needed < 0 || needed > following - 16L) {
+                throw new java.io.IOException("Property descriptor key/value lengths exceed its payload.");
+            }
+            String key = readUtf8(input, offset + 32, keyLength, 96);
+            long valueOffset = safeAdd(offset + 32, safeAdd(keyLength, 1L));
+            String value = readUtf8(input, valueOffset, valueLength, 120);
+            return type + ": " + key + " = " + value;
+        }
+
+        if (tag == 1) {
+            long imageSize = beU64(input, offset + 20);
+            long treeSize = beU64(input, offset + 36);
+            long dataBlock = beU32(input, offset + 44);
+            long hashBlock = beU32(input, offset + 48);
+            long partitionLength = beU32(input, offset + 104);
+            long saltLength = beU32(input, offset + 108);
+            long digestLength = beU32(input, offset + 112);
+            long needed = safeAdd(partitionLength,
+                    safeAdd(saltLength, digestLength));
+            if (needed < 0 || needed > following - 164L) {
+                throw new java.io.IOException("Hashtree descriptor variable fields exceed its payload.");
+            }
+            String algorithm = trimAscii(readBytes(input, offset + 72, 32));
+            String partition = readUtf8(input, offset + 180, partitionLength, 96);
+            return type + ": " + partition + ", " + algorithm
+                    + ", image " + imageSize + " B, tree " + treeSize
+                    + " B, blocks " + dataBlock + "/" + hashBlock;
+        }
+
+        if (tag == 2) {
+            long imageSize = beU64(input, offset + 16);
+            String algorithm = trimAscii(readBytes(input, offset + 24, 32));
+            long partitionLength = beU32(input, offset + 56);
+            long saltLength = beU32(input, offset + 60);
+            long digestLength = beU32(input, offset + 64);
+            long needed = safeAdd(partitionLength,
+                    safeAdd(saltLength, digestLength));
+            if (needed < 0 || needed > following - 116L) {
+                throw new java.io.IOException("Hash descriptor variable fields exceed its payload.");
+            }
+            String partition = readUtf8(input, offset + 132, partitionLength, 96);
+            return type + ": " + partition + ", " + algorithm
+                    + ", image " + imageSize + " B, salt " + saltLength
+                    + " B, digest " + digestLength + " B";
+        }
+
+        if (tag == 3) {
+            long flags = beU32(input, offset + 16);
+            long commandLength = beU32(input, offset + 20);
+            if (commandLength > following - 8L) {
+                throw new java.io.IOException("Kernel command-line descriptor length exceeds its payload.");
+            }
+            String command = readUtf8(input, offset + 24, commandLength, 160);
+            return type + ": flags 0x" + Long.toHexString(flags) + ", " + command;
+        }
+
+        long rollbackLocation = beU32(input, offset + 16);
+        long partitionLength = beU32(input, offset + 20);
+        long publicKeyLength = beU32(input, offset + 24);
+        long flags = beU32(input, offset + 28);
+        long needed = safeAdd(partitionLength, publicKeyLength);
+        if (needed < 0 || needed > following - 76L) {
+            throw new java.io.IOException("Chain partition descriptor fields exceed its payload.");
+        }
+        String partition = readUtf8(input, offset + 92, partitionLength, 96);
+        return type + ": " + partition + ", rollback location "
+                + rollbackLocation + ", public key " + publicKeyLength
+                + " B, flags 0x" + Long.toHexString(flags);
+    }
+
+    private static String readUtf8(
+            RandomAccessFile input, long offset, long length, int maxChars)
+            throws Exception {
+        if (length < 0 || length > 1048576L) {
+            throw new java.io.IOException("AVB descriptor string length is invalid or too large.");
+        }
+        int readLength = (int) Math.min(length, (long) maxChars);
+        if (readLength == 0) {
+            return "(empty)";
+        }
+        byte[] bytes = readBytes(input, offset, readLength);
+        String value = new String(bytes, "UTF-8");
+        if (length > readLength) {
+            value += "...";
+        }
+        return value.replace('\\n', ' ').replace('\\r', ' ');
     }
 
     private static boolean rangeWithin(long blockSize, long offset, long size) {
