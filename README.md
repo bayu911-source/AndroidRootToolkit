@@ -107,6 +107,15 @@ On Termux, installing Java and Gradle alone is not sufficient: a working Android
 
 In CodeAssist, open/import the repository as a Gradle project. Compatibility depends on the CodeAssist release supporting Android Gradle Plugin 8.6.1, Gradle 8.7 and JDK 17. If it reports an unsupported plugin or Gradle version, do not change the application source; use a supported Gradle IDE/build environment instead.
 
+### Build APK through GitHub Actions
+
+1. Open the repository's **Actions** tab.
+2. Select **Android build**.
+3. Choose **Run workflow** and confirm the `main` branch.
+4. When the run completes successfully, open that run and download the `AndroidRootToolkit-debug-apk` artifact. The artifact is retained for 14 days.
+
+A workflow run must finish successfully before an APK artifact is available. A workflow configuration or commit alone does not mean the APK has been built.
+
 ## Compatibility result meanings
 
 - `NOT VERIFIED`: required device identification data is missing.
