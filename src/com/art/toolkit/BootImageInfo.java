@@ -39,5 +39,7 @@ public class BootImageInfo {
     public long avbPublicKeyMetadataSize;
     public long avbHashSize;
     public long avbSignatureSize;
+    public long avbDescriptorCount;
+    public String avbDescriptorSummary;
     public String warning;
 }
