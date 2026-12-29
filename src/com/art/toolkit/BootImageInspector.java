@@ -741,7 +741,7 @@ public final class BootImageInspector {
         if (length > readLength) {
             value += "...";
         }
-        return value.replace('\\n', ' ').replace('\\r', ' ');
+        return value.replace('\n', ' ').replace('\r', ' ');
     }
 
     private static boolean rangeWithin(long blockSize, long offset, long size) {
