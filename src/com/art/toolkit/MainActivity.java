@@ -243,6 +243,26 @@ public class MainActivity extends Activity {
                 append(report, "Kernel command line", bootInfo.cmdline);
             }
 
+            if (bootInfo.vbmetaHeaderParsed) {
+                report.append("\nAVB VBMETA METADATA\n");
+                append(report, "Required libavb version", bootInfo.avbRequiredVersion);
+                append(report, "Algorithm", bootInfo.avbAlgorithm);
+                append(report, "Authentication block", formatBytes(bootInfo.avbAuthBlockSize));
+                append(report, "Auxiliary block", formatBytes(bootInfo.avbAuxBlockSize));
+                append(report, "Rollback index", String.valueOf(bootInfo.avbRollbackIndex));
+                append(report, "Rollback index location", String.valueOf(bootInfo.avbRollbackIndexLocation));
+                append(report, "Flags", String.format(java.util.Locale.US, "0x%08x", bootInfo.avbFlags));
+                append(report, "Hashtree disabled", String.valueOf((bootInfo.avbFlags & 1L) != 0));
+                append(report, "Verification disabled", String.valueOf((bootInfo.avbFlags & 2L) != 0));
+                append(report, "Hash size", formatBytes(bootInfo.avbHashSize));
+                append(report, "Signature size", formatBytes(bootInfo.avbSignatureSize));
+                append(report, "Public key size", formatBytes(bootInfo.avbPublicKeySize));
+                append(report, "Public key metadata size", formatBytes(bootInfo.avbPublicKeyMetadataSize));
+                append(report, "Descriptors size", formatBytes(bootInfo.avbDescriptorsSize));
+                append(report, "Release string", bootInfo.avbReleaseString);
+                report.append("Note: metadata ranges are checked structurally only; signature authenticity and descriptor semantics are not verified.\n");
+            }
+
             append(report, "Header validation", bootInfo.validation);
             append(report, "AVB marker", bootInfo.avbStatus);
             append(report, "Inspector warning", bootInfo.warning);
