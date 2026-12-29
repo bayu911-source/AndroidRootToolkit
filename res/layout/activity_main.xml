@@ -125,5 +125,38 @@
             android:textSize="14sp"
             android:textIsSelectable="true" />
 
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="20dp"
+            android:background="#455A64" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="MAGISK &amp; ZYGISK INDICATORS"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/magiskDiagnosticsButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="SCAN MAGISK INDICATORS" />
+
+        <TextView
+            android:id="@+id/magiskDiagnosticsText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Scan visible Magisk markers and mount hints. Zygisk state may not be directly observable."
+            android:textColor="#B2DFDB"
+            android:textSize="14sp"
+            android:textIsSelectable="true" />
+
     </LinearLayout>
 </ScrollView>
