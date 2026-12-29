@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Android Root Toolkit</string>
+    <string name="scan_device">SCAN DEVICE</string>
+    <string name="scanner_subtitle">Multi-brand device scanner and root analyzer</string>
+</resources>
