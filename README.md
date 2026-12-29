@@ -4,7 +4,7 @@ A multi-brand Android device information scanner and root-compatibility research
 
 > **Safety scope:** ART is a read-only research assistant. It does not unlock bootloaders, patch images, flash partitions, or grant root. An OEM catalog match, filename, header parse or checksum is not proof that a particular device can be rooted.
 
-## Version 1.3.0
+## Version 1.4.0
 
 - Language: Java
 - UI: Android XML
@@ -15,6 +15,7 @@ A multi-brand Android device information scanner and root-compatibility research
 - Minimum Android: 5.0 (API 21)
 - Offline OEM catalog: 17 manufacturer families
 - Device-specific identity references: 9 selected Google Pixel models (exact codename match only)
+- Firmware-to-device comparison: Android major-version consistency check for parsed boot images
 
 ## Features
 
@@ -69,6 +70,14 @@ Recognizes 17 OEM families: Samsung, Xiaomi/Redmi/POCO, Google Pixel, OnePlus, O
 - A selected ZIP is temporarily copied into the app's private cache for central-directory inspection, then deleted.
 - Does not extract archive entries, patch images, write partitions, or flash data.
 
+### Firmware-to-Device Compatibility Checker (v1.4.0)
+- Compares the running device's Android major version with the OS version encoded in a parsed Android boot image header when both are available.
+- Reports a major-version mismatch as a warning signal, not definitive proof that the image is for another device.
+- A matching Android major version is reported only as a weak consistency signal; the result remains `DEVICE NOT VERIFIED`.
+- ZIP entry names, image filenames, file size and SHA-256 are not treated as device identity metadata.
+- If the image does not expose a usable OS version (including vendor boot/vbmeta and ZIP-only scans), the result remains insufficient data.
+- The checker does not claim exact model, codename, region, firmware fingerprint, partition layout or bootloader compatibility. It never authorizes or performs flashing.
+
 ### Android Boot Image Inspector (read-only)
 - Detect Android boot image magic `ANDROID!`.
 - Parse legacy boot header versions 0, 1 and 2.
@@ -110,7 +119,7 @@ AndroidRootToolkit/
 │   ├── DeviceProfileDatabase.java
 │   ├── CompatibilityEngine.java
 │   ├── FirmwareInfo.java
-│   ├── FirmwareAnalyzer.java
+│   ├── FirmwareAnalyzer.java\n│   ├── FirmwareDeviceCompatibilityChecker.java
 │   ├── BootImageInfo.java
 │   └── BootImageInspector.java
 └── res/
@@ -187,7 +196,7 @@ The displayed `Build.BOOTLOADER` value is informational and is not a reliable un
 
 ## Roadmap
 
-- Device-specific identity profile framework — implemented for selected Google Pixel codenames; root/firmware compatibility certification remains unverified.
+- Device-specific identity profile framework — implemented for selected Google Pixel codenames; root/firmware compatibility certification remains unverified.\n- Firmware-to-device comparison — implemented as a conservative Android major-version consistency check; exact device compatibility remains unverified.
 
 1. Device Scanner — implemented
 2. OEM compatibility catalog — implemented (family-level, unverified)
