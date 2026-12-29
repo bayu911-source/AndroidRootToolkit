@@ -119,7 +119,8 @@ AndroidRootToolkit/
 │   ├── DeviceProfileDatabase.java
 │   ├── CompatibilityEngine.java
 │   ├── FirmwareInfo.java
-│   ├── FirmwareAnalyzer.java\n│   ├── FirmwareDeviceCompatibilityChecker.java
+│   ├── FirmwareAnalyzer.java
+│   ├── FirmwareDeviceCompatibilityChecker.java
 │   ├── BootImageInfo.java
 │   └── BootImageInspector.java
 └── res/
