@@ -260,6 +260,10 @@ public class MainActivity extends Activity {
                 append(report, "Public key metadata size", formatBytes(bootInfo.avbPublicKeyMetadataSize));
                 append(report, "Descriptors size", formatBytes(bootInfo.avbDescriptorsSize));
                 append(report, "Release string", bootInfo.avbReleaseString);
+                report.append("\nAVB DESCRIPTORS\n");
+                append(report, "Descriptor count", String.valueOf(bootInfo.avbDescriptorCount));
+                append(report, "Descriptor summary", bootInfo.avbDescriptorSummary);
+                report.append("Descriptor contents are parsed for metadata display only; hashes, signatures and partition contents are not verified.\n");
                 report.append("Note: metadata ranges are checked structurally only; signature authenticity and descriptor semantics are not verified.\n");
             }
 
