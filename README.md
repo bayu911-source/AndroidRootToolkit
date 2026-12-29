@@ -25,8 +25,9 @@ Recognizes 17 OEM families: Samsung, Xiaomi/Redmi/POCO, Google Pixel, OnePlus, O
 - Select a file using Android Storage Access Framework; no broad storage permission is requested.
 - Calculate file size and SHA-256 by streaming the selected file.
 - Recognize common image filenames: `boot.img`, `init_boot.img`, `vendor_boot.img`, `recovery.img`, `dtbo.img` and `vbmeta.img`.
-- For ZIP archives, list matching image entry names and `payload.bin` without extracting the archive.
-- Does not patch, unpack, write, or flash image data.
+- For ZIP archives, inspect central-directory entry names and list matching image candidates plus `payload.bin` without decompressing entries.
+- A selected ZIP is temporarily copied into the app's private cache for central-directory inspection, then deleted.
+- Does not extract archive entries, patch images, write partitions, or flash data.
 
 **Important:** SHA-256 proves file identity for comparison; it does not prove that a file is authentic or compatible. The current analyzer does not parse Android boot image headers, AVB metadata, sparse image structures, OTA payload contents, or firmware build fingerprints embedded in vendor-specific packages.
 
@@ -59,7 +60,7 @@ AndroidRootToolkit/
 3. Ensure the Android API 28 platform is available in AIDE. If not, change `target=android-28` to an installed platform target.
 4. Press **Run**.
 5. Tap **SCAN DEVICE** to inspect the phone.
-6. Tap **SELECT FIRMWARE FILE** and choose an image or ZIP package. Large files may take time to hash.
+6. Tap **SELECT FIRMWARE FILE** and choose an image or ZIP package. Large files may take time to hash. ZIP analysis temporarily needs enough free app-cache space for a copy of the selected archive.
 
 The file picker uses Android's Storage Access Framework. The app reads only the file selected by the user and does not require broad storage access.
 
