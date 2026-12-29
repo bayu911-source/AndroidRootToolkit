@@ -2,23 +2,51 @@
 
 A multi-brand Android device information scanner and root-compatibility research assistant, designed to be edited in **AIDE**.
 
-> **Safety scope:** The initial release is read-only. It does not unlock bootloaders, patch images, flash partitions, or grant root. Compatibility results are deliberately conservative and must not be interpreted as proof that a device can be rooted.
+> **Safety scope:** ART is a read-only research assistant. It does not unlock bootloaders, patch images, flash partitions, or grant root. An OEM catalog match is not a certification that a particular device can be rooted.
 
-## Version
+## Version 0.2.0
 
-- Version: 0.1.0
 - Language: Java
 - UI: Android XML
-- IDE target: AIDE
+- IDE target: AIDE classic Android project
 - Package: `com.art.toolkit`
 - Minimum Android: 5.0 (API 21)
+- Offline OEM catalog: 17 manufacturer families
 
-## Features in 0.1.0
+## Features
 
-- Read manufacturer, brand, model, device codename, product, board, hardware, Android version, SDK, security patch, build fingerprint, bootloader string and CPU ABIs.
-- Run a conservative compatibility pre-check.
-- Display why a device still needs firmware and bootloader verification.
-- No special permissions and no network access required.
+### Device Scanner
+Reads manufacturer, brand, model, device codename, product, board, hardware, Android version, SDK, security patch, build fingerprint, bootloader string and CPU ABIs.
+
+### Multi-Brand OEM Catalog
+The offline database currently recognizes these manufacturer families:
+
+- Samsung
+- Xiaomi / Redmi / POCO
+- Google Pixel
+- OnePlus
+- OPPO
+- realme
+- vivo
+- Infinix
+- TECNO
+- Motorola
+- ASUS
+- Sony
+- Nothing
+- Huawei
+- HONOR
+- Lenovo
+- HMD / Nokia
+
+The catalog stores OEM aliases and a research note for each family. It intentionally does not contain blanket claims such as "root supported". Exact model, region, chipset, firmware build, partition layout and bootloader policy must be verified separately.
+
+### Compatibility Engine
+- Matches manufacturer and brand values against the offline catalog.
+- Reports missing or unrecognized OEM profiles.
+- Returns conservative status labels.
+- Does not infer bootloader unlock state from `Build.BOOTLOADER`.
+- Never initiates a root, unlock, patch or flashing operation.
 
 ## Project layout (AIDE classic Android project)
 
@@ -27,50 +55,58 @@ AndroidRootToolkit/
 ├── AndroidManifest.xml
 ├── project.properties
 ├── README.md
+├── LICENSE
 ├── src/com/art/toolkit/
 │   ├── MainActivity.java
 │   ├── DeviceInfo.java
 │   ├── DeviceScanner.java
+│   ├── DeviceProfile.java
+│   ├── DeviceProfileDatabase.java
 │   └── CompatibilityEngine.java
 └── res/
     ├── layout/activity_main.xml
     └── values/strings.xml
 ```
 
-## Open and build with AIDE
+## Build with AIDE
 
-1. Download or clone this repository to your Android device.
-2. In AIDE, open the project folder containing `AndroidManifest.xml` and `project.properties`.
-3. Allow AIDE to resolve the Android SDK/build target. The project uses Android API 28 as its compile target; install that platform in AIDE if it is offered, or adjust `project.properties` to an installed target.
-4. Press **Run** to compile, install and launch the app.
-5. Tap **SCAN DEVICE** and review the output.
+1. Download the repository ZIP or clone it to your Android device.
+2. Extract it and open the folder containing `AndroidManifest.xml` and `project.properties` in AIDE.
+3. Ensure the Android API 28 platform is available in AIDE. If not, change `target=android-28` in `project.properties` to an installed platform target.
+4. Press **Run**.
+5. Tap **SCAN DEVICE**. The screen shows device information, compatibility assessment and OEM catalog match.
 
-If your AIDE version creates a project with a different folder layout, create a Java Android project in AIDE and copy the files into its matching `src`, `res`, and manifest locations.
+If your AIDE version creates a different project structure, create a classic Java Android project and copy the files into the corresponding `src`, `res` and manifest locations.
 
-## Compatibility engine limitations
+## Understanding the result
 
-The engine currently returns `NEEDS VERIFICATION` for a readable device. A manufacturer/model match alone is not sufficient. Before any future installation workflow, a device profile must be tied to the exact device codename, region/carrier variant, firmware build, partition layout, boot image source and bootloader policy.
+- `NOT VERIFIED`: required device identification data is missing.
+- `OEM PROFILE NOT FOUND`: the manufacturer/brand is not in the offline catalog. This does not mean root is impossible.
+- `NEEDS VERIFICATION`: an OEM family may match, but required firmware data is unavailable.
+- `OEM PROFILE FOUND - DEVICE NOT VERIFIED`: the OEM family matched. This is not model-specific compatibility approval.
 
-The displayed `Build.BOOTLOADER` value is an informational build property; it is **not** a reliable unlocked/locked-state detector.
+## Important limitations
 
-## Planned roadmap
-
-1. Device Scanner (implemented)
-2. Root Compatibility Engine (conservative baseline implemented)
-3. Firmware metadata and image identification (read-only)
-4. Magisk documentation/integration workflow
-5. Bootloader state guidance and device-specific checks
-6. External fastboot bridge with explicit confirmation and safeguards
-7. Root verification
-8. Recovery and backup guidance
+The OEM catalog is a family-level index, not a verified device database. The displayed `Build.BOOTLOADER` value is informational and is not a reliable unlocked/locked-state detector. A future device-specific profile must cite or record exact model code, codename, region/carrier variant, firmware fingerprint, chipset, partition layout, boot image provenance and official bootloader policy.
 
 ## Safety
 
 - Back up important data before any bootloader or firmware operation.
-- Unlocking a bootloader commonly wipes user data and may affect warranty or device security.
+- Bootloader unlocking commonly wipes user data and may affect warranty or device security.
 - Never flash an image unless it is verified for the exact model, codename and firmware build.
-- Do not use a generic image across different device variants.
-- Follow the device manufacturer's instructions and applicable local laws.
+- Never use a generic image across different device variants.
+- Follow the manufacturer's instructions and applicable local laws.
+
+## Roadmap
+
+1. Device Scanner — implemented
+2. OEM compatibility catalog — implemented (family-level, unverified)
+3. Firmware metadata and image identification — planned, read-only
+4. Magisk documentation/integration workflow — planned
+5. Bootloader state guidance — planned
+6. External fastboot bridge with explicit confirmation and safeguards — planned
+7. Root verification — planned
+8. Recovery and backup guidance — planned
 
 ## License
 
