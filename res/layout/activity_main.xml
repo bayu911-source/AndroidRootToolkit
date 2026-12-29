@@ -70,7 +70,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="FIRMWARE & BOOT IMAGE ANALYZER"
+            android:text="FIRMWARE &amp; BOOT IMAGE ANALYZER"
             android:textColor="#FFFFFF"
             android:textSize="18sp"
             android:textStyle="bold" />
