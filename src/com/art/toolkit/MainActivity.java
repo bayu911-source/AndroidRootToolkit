@@ -159,16 +159,16 @@ public class MainActivity extends Activity {
             @Override
             protected void onPostExecute(FastbootDiagnosticsInfo info) {
                 StringBuilder report = new StringBuilder();
-                report.append("BOOTLOADER & FASTBOOT DIAGNOSTICS\\n\\n");
+                report.append("BOOTLOADER & FASTBOOT DIAGNOSTICS\n\n");
                 append(report, "Bootloader assessment", info.bootloaderAssessment);
                 append(report, "ro.boot.flash.locked", info.flashLocked);
                 append(report, "vbmeta device state", info.vbmetaState);
                 append(report, "Verified boot state", info.verifiedBootState);
                 append(report, "Bootloader version", info.bootloaderVersion);
                 append(report, "Fastboot USB detection", info.fastbootUsbStatus);
-                report.append("\\nUSB DEVICE DETAILS\\n");
+                report.append("\nUSB DEVICE DETAILS\n");
                 report.append(info.usbDevices);
-                report.append("\\nLIMITATIONS\\n");
+                report.append("\nLIMITATIONS\n");
                 report.append(info.limitation);
                 fastbootDiagnosticsText.setText(report.toString());
                 fastbootDiagnosticsButton.setEnabled(true);
