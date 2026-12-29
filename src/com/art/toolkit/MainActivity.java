@@ -137,8 +137,7 @@ public class MainActivity extends Activity {
                                 ? "" : info.fileName.toLowerCase(java.util.Locale.US);
 
                         if (!"ZIP archive".equals(info.containerType)
-                                && (lowerName.endsWith(".img")
-                                    || lowerName.endsWith(".bin"))) {
+                                && lowerName.endsWith(".img")) {
                             bootInfo = BootImageInspector.inspect(
                                     MainActivity.this, uris[0]);
                         }
