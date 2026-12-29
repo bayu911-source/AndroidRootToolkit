@@ -22,6 +22,8 @@ public class MainActivity extends Activity {
     private TextView rootDiagnosticsText;
     private Button magiskDiagnosticsButton;
     private TextView magiskDiagnosticsText;
+    private Button fastbootDiagnosticsButton;
+    private TextView fastbootDiagnosticsText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,11 +44,22 @@ public class MainActivity extends Activity {
                 (Button) findViewById(R.id.magiskDiagnosticsButton);
         magiskDiagnosticsText =
                 (TextView) findViewById(R.id.magiskDiagnosticsText);
+        fastbootDiagnosticsButton =
+                (Button) findViewById(R.id.fastbootDiagnosticsButton);
+        fastbootDiagnosticsText =
+                (TextView) findViewById(R.id.fastbootDiagnosticsText);
 
         scanButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 runScanner();
+            }
+        });
+
+        fastbootDiagnosticsButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                runFastbootDiagnostics();
             }
         });
 
@@ -130,6 +143,38 @@ public class MainActivity extends Activity {
     }
 
 
+
+
+    private void runFastbootDiagnostics() {
+        fastbootDiagnosticsText.setText(
+                "Checking boot state and connected USB devices...");
+        fastbootDiagnosticsButton.setEnabled(false);
+
+        new AsyncTask<Void, Void, FastbootDiagnosticsInfo>() {
+            @Override
+            protected FastbootDiagnosticsInfo doInBackground(Void... unused) {
+                return FastbootDiagnosticsScanner.scan(MainActivity.this);
+            }
+
+            @Override
+            protected void onPostExecute(FastbootDiagnosticsInfo info) {
+                StringBuilder report = new StringBuilder();
+                report.append("BOOTLOADER & FASTBOOT DIAGNOSTICS\\n\\n");
+                append(report, "Bootloader assessment", info.bootloaderAssessment);
+                append(report, "ro.boot.flash.locked", info.flashLocked);
+                append(report, "vbmeta device state", info.vbmetaState);
+                append(report, "Verified boot state", info.verifiedBootState);
+                append(report, "Bootloader version", info.bootloaderVersion);
+                append(report, "Fastboot USB detection", info.fastbootUsbStatus);
+                report.append("\\nUSB DEVICE DETAILS\\n");
+                report.append(info.usbDevices);
+                report.append("\\nLIMITATIONS\\n");
+                report.append(info.limitation);
+                fastbootDiagnosticsText.setText(report.toString());
+                fastbootDiagnosticsButton.setEnabled(true);
+            }
+        }.execute();
+    }
 
     private void runMagiskDiagnostics() {
         magiskDiagnosticsText.setText(
