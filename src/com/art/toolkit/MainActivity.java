@@ -1,6 +1,9 @@
 package com.art.toolkit;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.AsyncTask;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -8,9 +11,13 @@ import android.widget.TextView;
 
 public class MainActivity extends Activity {
 
+    private static final int REQUEST_FIRMWARE = 4102;
+
     private TextView outputText;
     private TextView profileText;
+    private TextView firmwareText;
     private Button scanButton;
+    private Button selectFirmwareButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -19,12 +26,22 @@ public class MainActivity extends Activity {
 
         outputText = (TextView) findViewById(R.id.outputText);
         profileText = (TextView) findViewById(R.id.profileText);
+        firmwareText = (TextView) findViewById(R.id.firmwareText);
         scanButton = (Button) findViewById(R.id.scanButton);
+        selectFirmwareButton =
+                (Button) findViewById(R.id.selectFirmwareButton);
 
         scanButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 runScanner();
+            }
+        });
+
+        selectFirmwareButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openFirmwarePicker();
             }
         });
     }
@@ -84,6 +101,98 @@ public class MainActivity extends Activity {
         profile.append("They are not proof that a particular model or firmware can be rooted.");
 
         profileText.setText(profile.toString());
+    }
+
+    private void openFirmwarePicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        startActivityForResult(intent, REQUEST_FIRMWARE);
+    }
+
+    @Override
+    protected void onActivityResult(
+            int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == REQUEST_FIRMWARE
+                && resultCode == RESULT_OK
+                && data != null
+                && data.getData() != null) {
+
+            final Uri selectedUri = data.getData();
+            firmwareText.setText(
+                    "Analyzing selected file...\nPlease keep the app open.");
+
+            new AsyncTask<Uri, Void, String>() {
+
+                @Override
+                protected String doInBackground(Uri... uris) {
+                    try {
+                        FirmwareInfo info = FirmwareAnalyzer.analyze(
+                                getContentResolver(), uris[0]);
+                        return formatFirmwareReport(info);
+                    } catch (Exception error) {
+                        return "FIRMWARE ANALYSIS ERROR\n\n"
+                                + error.getClass().getSimpleName()
+                                + ": "
+                                + String.valueOf(error.getMessage());
+                    }
+                }
+
+                @Override
+                protected void onPostExecute(String report) {
+                    firmwareText.setText(report);
+                }
+            }.execute(selectedUri);
+        }
+    }
+
+    private String formatFirmwareReport(FirmwareInfo info) {
+        StringBuilder report = new StringBuilder();
+
+        report.append("FIRMWARE ANALYSIS\n\n");
+        append(report, "File", info.fileName);
+        append(report, "Container", info.containerType);
+        append(report, "Image type", info.imageType);
+        append(report, "Size", formatBytes(info.sizeBytes));
+        append(report, "SHA-256", info.sha256);
+
+        report.append("\nIMAGE CANDIDATES\n");
+        if (info.imageCandidates == null
+                || info.imageCandidates.size() == 0) {
+            report.append("No known boot-related image names found.\n");
+        } else {
+            for (int i = 0; i < info.imageCandidates.size(); i++) {
+                report.append("- ")
+                        .append(info.imageCandidates.get(i))
+                        .append("\n");
+            }
+        }
+
+        report.append("\nASSESSMENT\n");
+        report.append(info.assessment);
+        report.append("\n\nSAFETY WARNING\n");
+        report.append(info.warning);
+        report.append("\n\nNo archive was extracted and no partition was modified.");
+
+        return report.toString();
+    }
+
+    private String formatBytes(long bytes) {
+        if (bytes < 1024) {
+            return bytes + " B";
+        }
+        if (bytes < 1024L * 1024L) {
+            return String.format(java.util.Locale.US, "%.2f KB",
+                    bytes / 1024.0);
+        }
+        if (bytes < 1024L * 1024L * 1024L) {
+            return String.format(java.util.Locale.US, "%.2f MB",
+                    bytes / (1024.0 * 1024.0));
+        }
+        return String.format(java.util.Locale.US, "%.2f GB",
+                bytes / (1024.0 * 1024.0 * 1024.0));
     }
 
     private void append(StringBuilder text, String label, String value) {
