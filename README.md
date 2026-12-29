@@ -4,11 +4,13 @@ A multi-brand Android device information scanner and root-compatibility research
 
 > **Safety scope:** ART is a read-only research assistant. It does not unlock bootloaders, patch images, flash partitions, or grant root. An OEM catalog match, filename, header parse or checksum is not proof that a particular device can be rooted.
 
-## Version 0.4.0
+## Version 0.5.0
 
 - Language: Java
 - UI: Android XML
-- IDE target: AIDE classic Android project
+- IDE targets: AIDE classic Android project and Gradle-based Android IDEs (including compatible CodeAssist versions)
+- Build system: Android Gradle Plugin 8.6.1 / Gradle 8.7 / JDK 17
+- Android compile SDK: 35
 - Package: `com.art.toolkit`
 - Minimum Android: 5.0 (API 21)
 - Offline OEM catalog: 17 manufacturer families
@@ -46,6 +48,10 @@ Recognizes 17 OEM families: Samsung, Xiaomi/Redmi/POCO, Google Pixel, OnePlus, O
 ```
 AndroidRootToolkit/
 ├── AndroidManifest.xml
+├── settings.gradle
+├── build.gradle
+├── gradle.properties
+├── .gitignore
 ├── project.properties
 ├── README.md
 ├── LICENSE
@@ -76,6 +82,31 @@ AndroidRootToolkit/
 
 The file picker uses Android's Storage Access Framework. The app reads only the file selected by the user and does not require broad storage access. Temporary analysis copies are stored in app-private cache and deleted after processing.
 
+## Build with a Gradle-based Android IDE or Termux
+
+This repository now includes a root-level Gradle Android application build. The original AIDE-style source layout is preserved: the Gradle configuration points directly to `AndroidManifest.xml`, `src/` and `res/`, so no source-file migration is required.
+
+### Requirements
+
+- JDK 17
+- Gradle 8.7 (or a compatible Gradle 8.x installation)
+- Android SDK Platform 35 and Android Build Tools 35.x
+- Android Gradle Plugin 8.6.1 (resolved automatically by Gradle)
+
+### Build command
+
+From the repository root, after configuring the Android SDK path:
+
+```sh
+gradle assembleDebug
+```
+
+The debug APK is normally written to `build/outputs/apk/debug/AndroidRootToolkit-debug.apk`.
+
+On Termux, installing Java and Gradle alone is not sufficient: a working Android SDK and compatible build-tools must also be available and executable on the device architecture. Google's standard Linux command-line SDK tools are distributed for x86_64, so native ARM Termux setups may need a separate supported build environment. Do not treat a successful Gradle installation as proof that Android APK compilation is ready.
+
+In CodeAssist, open/import the repository as a Gradle project. Compatibility depends on the CodeAssist release supporting Android Gradle Plugin 8.6.1, Gradle 8.7 and JDK 17. If it reports an unsupported plugin or Gradle version, do not change the application source; use a supported Gradle IDE/build environment instead.
+
 ## Compatibility result meanings
 
 - `NOT VERIFIED`: required device identification data is missing.
@@ -101,11 +132,12 @@ The displayed `Build.BOOTLOADER` value is informational and is not a reliable un
 2. OEM compatibility catalog — implemented (family-level, unverified)
 3. Firmware metadata and image identification — implemented (filename, archive entry listing and SHA-256 only)
 4. Android boot and vendor boot header inspection — implemented (read-only structural parsing)
-5. Full AVB metadata and signature verification — planned
-6. Magisk documentation/integration workflow — planned
-7. Bootloader state guidance — planned
-8. External fastboot bridge with explicit confirmation and safeguards — planned
-9. Root verification and recovery guidance — planned
+5. Gradle build configuration while preserving the AIDE source layout — implemented
+6. Full AVB metadata and signature verification — planned
+7. Magisk documentation/integration workflow — planned
+8. Bootloader state guidance — planned
+9. External fastboot bridge with explicit confirmation and safeguards — planned
+10. Root verification and recovery guidance — planned
 
 ## License
 
