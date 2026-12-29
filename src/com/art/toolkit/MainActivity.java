@@ -268,7 +268,7 @@ public class MainActivity extends Activity {
                 append(report, "Public key assessment", bootInfo.avbPublicKeyAssessment);
                 append(report, "Public key SHA-256 fingerprint", bootInfo.avbPublicKeyFingerprint);
                 append(report, "Public key metadata preview (hex)", bootInfo.avbPublicKeyMetadataPreview);
-                report.append("Descriptor metadata is parsed read-only. The vbmeta digest is checked when a supported algorithm is present; RSA signature authenticity and partition contents are not verified.\n");
+                report.append("RSA verification uses the public key embedded in vbmeta. VALID means the signature matches that embedded key only; key trust, chained vbmeta trust and partition contents are not verified.\n");
                 report.append("Note: metadata ranges are checked structurally only; signature authenticity and descriptor semantics are not verified.\n");
             }
 
