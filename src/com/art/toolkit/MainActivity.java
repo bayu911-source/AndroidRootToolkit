@@ -348,6 +348,17 @@ public class MainActivity extends Activity {
 
         report.append("\nASSESSMENT\n");
         report.append(info.assessment);
+        report.append("\n\nFIRMWARE-TO-DEVICE COMPARISON\n");
+        FirmwareDeviceCompatibilityChecker.Result compatibility =
+                FirmwareDeviceCompatibilityChecker.evaluate(
+                        DeviceScanner.scan(), info, bootInfo);
+        append(report, "Status", compatibility.status);
+        append(report, "Current device", compatibility.deviceIdentity);
+        append(report, "Selected firmware", compatibility.firmwareIdentity);
+        append(report, "Assessment", compatibility.assessment);
+        append(report, "Next step", compatibility.nextStep);
+        report.append("Important: this comparison cannot certify target model, codename, region, build fingerprint or partition compatibility.\\n");
+
         report.append("\n\nSAFETY WARNING\n");
         report.append(info.warning);
         if (bootInfo != null) {
