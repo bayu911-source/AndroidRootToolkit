@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
                 protected String doInBackground(Uri... uris) {
                     try {
                         FirmwareInfo info = FirmwareAnalyzer.analyze(
-                                getContentResolver(), uris[0]);
+                                MainActivity.this, uris[0]);
                         return formatFirmwareReport(info);
                     } catch (Exception error) {
                         return "FIRMWARE ANALYSIS ERROR\n\n"
