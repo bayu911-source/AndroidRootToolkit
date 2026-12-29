@@ -92,5 +92,38 @@
             android:textSize="14sp"
             android:textIsSelectable="true" />
 
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="20dp"
+            android:background="#455A64" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="ROOT ENVIRONMENT &amp; ADB DIAGNOSTICS"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/rootDiagnosticsButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="RUN READ-ONLY DIAGNOSTICS" />
+
+        <TextView
+            android:id="@+id/rootDiagnosticsText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Run diagnostics to inspect root indicators, ADB, boot state and SELinux."
+            android:textColor="#B2DFDB"
+            android:textSize="14sp"
+            android:textIsSelectable="true" />
+
     </LinearLayout>
 </ScrollView>
