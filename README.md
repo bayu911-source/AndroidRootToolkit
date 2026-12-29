@@ -4,7 +4,7 @@ A multi-brand Android device information scanner and root-compatibility research
 
 > **Safety scope:** ART is a read-only research assistant. It does not unlock bootloaders, patch images, flash partitions, or grant root. An OEM catalog match, filename, header parse or checksum is not proof that a particular device can be rooted.
 
-## Version 1.2.0
+## Version 1.3.0
 
 - Language: Java
 - UI: Android XML
@@ -14,6 +14,7 @@ A multi-brand Android device information scanner and root-compatibility research
 - Package: `com.art.toolkit`
 - Minimum Android: 5.0 (API 21)
 - Offline OEM catalog: 17 manufacturer families
+- Device-specific identity references: 9 selected Google Pixel models (exact codename match only)
 
 ## Features
 
@@ -49,6 +50,13 @@ A multi-brand Android device information scanner and root-compatibility research
 
 ### Device Scanner
 Reads manufacturer, brand, model, device codename, product, board, hardware, Android version, SDK, security patch, build fingerprint, bootloader string and CPU ABIs.
+
+### Device-Specific Identity Profiles (v1.3.0)
+- Adds an exact-codename identity reference database for selected Google Pixel devices: Pixel 6/6 Pro/6a, Pixel 7/7 Pro/7a and Pixel 8/8 Pro/8a.
+- Displays the reference model name and chipset family when the scanned manufacturer/brand is Google and the device codename matches exactly.
+- Does not fuzzy-match model names or assume that a similar codename is equivalent.
+- Records are explicitly labelled `IDENTITY REFERENCE ONLY`. They do not certify root compatibility, bootloader unlockability, firmware region/build, partition layout or a root method.
+- Other OEMs and unlisted devices remain unmatched rather than receiving speculative profiles. The database is structured for future evidence-backed additions.
 
 ### Multi-Brand OEM Catalog
 Recognizes 17 OEM families: Samsung, Xiaomi/Redmi/POCO, Google Pixel, OnePlus, OPPO, realme, vivo, Infinix, TECNO, Motorola, ASUS, Sony, Nothing, Huawei, HONOR, Lenovo and HMD/Nokia. Family recognition is not device-specific root certification.
@@ -178,6 +186,8 @@ The displayed `Build.BOOTLOADER` value is informational and is not a reliable un
 - Follow the manufacturer's instructions and applicable local laws.
 
 ## Roadmap
+
+- Device-specific identity profile framework — implemented for selected Google Pixel codenames; root/firmware compatibility certification remains unverified.
 
 1. Device Scanner — implemented
 2. OEM compatibility catalog — implemented (family-level, unverified)
