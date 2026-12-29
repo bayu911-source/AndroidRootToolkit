@@ -60,5 +60,37 @@
             android:textSize="14sp"
             android:textIsSelectable="true" />
 
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="20dp"
+            android:background="#455A64" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="FIRMWARE ANALYZER"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/selectFirmwareButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="SELECT FIRMWARE FILE" />
+
+        <TextView
+            android:id="@+id/firmwareText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Select an image or ZIP firmware package to calculate SHA-256 and inspect image names."
+            android:textColor="#B2DFDB"
+            android:textSize="14sp"
+            android:textIsSelectable="true" />
+
     </LinearLayout>
 </ScrollView>
