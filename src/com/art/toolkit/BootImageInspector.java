@@ -78,7 +78,7 @@ public final class BootImageInspector {
         }
     }
 
-    private static BootImageInfo inspectFile(File file) throws Exception {
+    static BootImageInfo inspectFile(File file) throws Exception {
         BootImageInfo info = new BootImageInfo();
         info.fileSize = file.length();
         info.warning = "Header inspection is structural only. It does not establish device, region, firmware or bootloader compatibility.";
