@@ -4,7 +4,7 @@ A multi-brand Android device information scanner and root-compatibility research
 
 > **Safety scope:** ART is a read-only research assistant. It does not unlock bootloaders, patch images, flash partitions, or grant root. An OEM catalog match, filename, header parse or checksum is not proof that a particular device can be rooted.
 
-## Version 1.4.0
+## Version 1.5.0
 
 - Language: Java
 - UI: Android XML
@@ -15,7 +15,7 @@ A multi-brand Android device information scanner and root-compatibility research
 - Minimum Android: 5.0 (API 21)
 - Offline OEM catalog: 17 manufacturer families
 - Device-specific identity references: 9 selected Google Pixel models (exact codename match only)
-- Firmware-to-device comparison: Android major-version consistency check for parsed boot images
+- OTA metadata inspection: bounded allowlisted key/value extraction from recognized ZIP metadata entries
 
 ## Features
 
@@ -70,7 +70,7 @@ Recognizes 17 OEM families: Samsung, Xiaomi/Redmi/POCO, Google Pixel, OnePlus, O
 - A selected ZIP is temporarily copied into the app's private cache for central-directory inspection, then deleted.
 - Does not extract archive entries, patch images, write partitions, or flash data.
 
-### Firmware-to-Device Compatibility Checker (v1.4.0)
+### OTA Package Metadata Inspector (v1.5.0)\n- For ZIP packages, looks for `META-INF/com/android/metadata` (and narrowly recognized alternate metadata paths).\n- Reads at most 64 KiB of decompressed metadata and reports only allowlisted fields such as `pre-device`, `post-build`, `post-build-incremental`, `post-sdk-level`, `post-security-patch-level`, `ota-type` and `post-timestamp`.\n- Does not extract payloads, install packages, validate signatures or prove that an OTA is intended for this device. Metadata is untrusted package-provided text.\n\n### Firmware-to-Device Compatibility Checker (v1.4.0)
 - Compares the running device's Android major version with the OS version encoded in a parsed Android boot image header when both are available.
 - Reports a major-version mismatch as a warning signal, not definitive proof that the image is for another device.
 - A matching Android major version is reported only as a weak consistency signal; the result remains `DEVICE NOT VERIFIED`.
@@ -197,11 +197,11 @@ The displayed `Build.BOOTLOADER` value is informational and is not a reliable un
 
 ## Roadmap
 
-- Device-specific identity profile framework — implemented for selected Google Pixel codenames; root/firmware compatibility certification remains unverified.\n- Firmware-to-device comparison — implemented as a conservative Android major-version consistency check; exact device compatibility remains unverified.
+- Device-specific identity profile framework — implemented for selected Google Pixel codenames; root/firmware compatibility certification remains unverified.\n- Firmware-to-device comparison — implemented as a conservative Android major-version consistency check; exact device compatibility remains unverified. OTA metadata inspection is informational only.
 
 1. Device Scanner — implemented
 2. OEM compatibility catalog — implemented (family-level, unverified)
-3. Firmware metadata and image identification — implemented (filename, archive entry listing and SHA-256 only)
+3. Firmware metadata and image identification — implemented (filename, bounded OTA metadata allowlist, archive entry listing and SHA-256)
 4. Android boot and vendor boot header inspection — implemented (read-only structural parsing)
 5. Gradle build configuration while preserving the AIDE source layout — implemented
 6. Bootloader & Fastboot diagnostics — implemented (property hints and external USB interface discovery only; no commands sent)
