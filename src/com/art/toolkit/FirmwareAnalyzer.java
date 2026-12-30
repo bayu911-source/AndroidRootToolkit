@@ -208,7 +208,6 @@ public final class FirmwareAnalyzer {
 
     private static boolean isOtaMetadataEntry(String name) {
         return name.equals("meta-inf/com/android/metadata")
-                || name.equals("meta-inf/com/android/metadata.pb")
                 || name.equals("metadata");
     }
 
@@ -264,7 +263,7 @@ public final class FirmwareAnalyzer {
                         value = value.substring(0, 512) + "...";
                     }
                     if (summary.length() > 0) {
-                        summary.append("\\n");
+                        summary.append("\n");
                     }
                     summary.append(key).append(" = ").append(value);
                     break;
