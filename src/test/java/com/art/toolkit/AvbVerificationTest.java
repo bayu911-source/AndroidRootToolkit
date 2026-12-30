@@ -83,8 +83,9 @@ public class AvbVerificationTest {
         RSAPublicKey publicKey = (RSAPublicKey) pair.getPublic();
 
         int modulusSize = 256;
+        int digestSize = hashName.equals("SHA-256") ? 32 : 64;
         int publicKeySize = 8 + (2 * modulusSize);
-        int authSize = 32 + modulusSize;
+        int authSize = digestSize + modulusSize;
         int auxSize = publicKeySize;
 
         byte[] header = new byte[256];
@@ -95,8 +96,8 @@ public class AvbVerificationTest {
         putBe64(header, 20, auxSize);
         putBe32(header, 28, algorithm);
         putBe64(header, 32, 0);
-        putBe64(header, 40, hashName.equals("SHA-256") ? 32 : 64);
-        putBe64(header, 48, 32);
+        putBe64(header, 40, digestSize);
+        putBe64(header, 48, digestSize);
         putBe64(header, 56, modulusSize);
         putBe64(header, 64, 0);
         putBe64(header, 72, publicKeySize);
@@ -128,7 +129,7 @@ public class AvbVerificationTest {
         byte[] image = new byte[256 + authSize + auxSize];
         System.arraycopy(header, 0, image, 0, header.length);
         System.arraycopy(hash, 0, image, 256, hash.length);
-        System.arraycopy(signature, 0, image, 256 + 32, signature.length);
+        System.arraycopy(signature, 0, image, 256 + digestSize, signature.length);
         System.arraycopy(aux, 0, image, 256 + authSize, aux.length);
         return image;
     }
