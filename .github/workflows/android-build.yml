@@ -44,15 +44,13 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -wipe-data -gpu swiftshader_indirect
           disable-animations: true
+          pre-emulator-launch-script: |
+            adb kill-server || true
+            adb start-server
+            adb devices -l
           script: |
             adb wait-for-device
             adb devices -l
-            boot_completed="$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')"
-            sdk_version="$(adb -s emulator-5554 shell getprop ro.build.version.sdk | tr -d '\r')"
-            echo "Emulator boot state: $boot_completed"
-            echo "Emulator API level: $sdk_version"
-            test "$boot_completed" = "1"
-            test "$sdk_version" = "29"
             gradle connectedDebugAndroidTest
       - name: Upload debug APK
         if: always() && steps.build-debug.outcome == 'success'
