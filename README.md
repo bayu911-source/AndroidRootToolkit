@@ -4,7 +4,7 @@ A multi-brand Android device information scanner and root-compatibility research
 
 > **Safety scope:** ART is a read-only research assistant. It does not unlock bootloaders, patch images, flash partitions, or grant root. An OEM catalog match, filename, header parse or checksum is not proof that a particular device can be rooted.
 
-## Version 1.6.0
+## Version 1.7.0
 
 - Language: Java
 - UI: Android XML
@@ -178,7 +178,9 @@ On Termux, installing Java and Gradle alone is not sufficient: a working Android
 
 In CodeAssist, open/import the repository as a Gradle project. Compatibility depends on the CodeAssist release supporting Android Gradle Plugin 8.6.1, Gradle 8.7 and JDK 17. If it reports an unsupported plugin or Gradle version, do not change the application source; use a supported Gradle IDE/build environment instead.
 
-### Automated Android E2E tests (v1.6.0)
+### Automated tests (v1.7.0)
+
+GitHub Actions runs three independent jobs: debug APK build, JVM unit tests, and Android emulator E2E tests. The build job uploads its APK independently, so an emulator or test failure does not block the debug APK artifact. Unit tests cover conservative OEM compatibility classification; emulator tests cover UI smoke flows. Reports are uploaded separately for unit and E2E tests. These checks do not certify behavior on every physical device or validate firmware flashing.
 
 The GitHub Actions workflow runs instrumented UI smoke tests on an Android 10 emulator. The suite checks app launch, device scan and report rendering, the Storage Access Framework firmware and report-save picker launch/cancel paths, report sharing, and read-only root, Magisk and Fastboot diagnostic report rendering. These tests validate emulator UI flows; they do not certify behavior on every physical device or validate firmware flashing.
 
