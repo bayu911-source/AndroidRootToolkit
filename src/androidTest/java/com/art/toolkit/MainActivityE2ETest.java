@@ -101,7 +101,7 @@ public class MainActivityE2ETest {
         long deadline = System.currentTimeMillis() + 10000L;
         while (System.currentTimeMillis() < deadline) {
             final String[] current = new String[1];
-            activityRule.runOnUiThread(new Runnable() {
+            activityRule.getActivity().runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
                     TextView view = (TextView) activityRule.getActivity()
