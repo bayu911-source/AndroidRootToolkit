@@ -17,6 +17,21 @@ A multi-brand Android device information scanner and root-compatibility research
 - Device-specific identity references: 9 selected Google Pixel models (exact codename match only)
 - OTA metadata inspection: bounded allowlisted key/value extraction from recognized ZIP metadata entries
 
+## Production APK Signing & Release
+
+The tagged release workflow publishes a production release APK only when all four GitHub Actions repository secrets are configured:
+
+- `ANDROID_KEYSTORE_BASE64`: Base64-encoded Java keystore file.
+- `ANDROID_KEYSTORE_PASSWORD`: keystore password.
+- `ANDROID_KEY_ALIAS`: signing key alias.
+- `ANDROID_KEY_PASSWORD`: signing key password.
+
+Create and retain the signing keystore securely outside the repository. Never commit the keystore, passwords, or signing material to Git. Store the Base64 keystore and passwords in the repository's **Settings → Secrets and variables → Actions**. The workflow decodes the keystore into the runner's temporary directory, builds `assembleRelease`, verifies the APK with `apksigner`, and publishes the APK with a SHA-256 checksum when a `v*` tag is pushed.
+
+**Signing-key continuity:** Keep the same private signing key for future updates. Losing or replacing the key can prevent existing installations from accepting an in-place update. Back up the keystore and recovery information securely. The workflow does not create, upload, or rotate signing keys.
+
+The release workflow is tag-triggered. Do not create a release tag until signing secrets are configured and the build/test pipeline is green.
+
 ## Diagnostic Report Export (v1.6.0)
 - Combines the currently displayed device scan, OEM profile, firmware analysis, root/ADB, Magisk/Zygisk and bootloader/Fastboot sections into a plain-text report.
 - Saves through Android Storage Access Framework (`ACTION_CREATE_DOCUMENT`) to a user-selected destination; no broad storage permission is requested.
