@@ -216,5 +216,42 @@
             android:textSize="14sp"
             android:textIsSelectable="true" />
 
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="20dp"
+            android:background="#455A64" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="DIAGNOSTIC REPORT"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/exportReportButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="SAVE REPORT AS TXT" />
+
+        <Button
+            android:id="@+id/shareReportButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="SHARE DIAGNOSTIC REPORT" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Exports the currently displayed scan and diagnostic sections. Unrun sections remain as their initial guidance text."
+            android:textColor="#B0BEC5"
+            android:textSize="12sp" />
+
     </LinearLayout>
 </ScrollView>
