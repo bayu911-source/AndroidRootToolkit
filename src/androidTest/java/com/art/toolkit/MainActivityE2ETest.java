@@ -2,12 +2,11 @@ package com.art.toolkit;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.app.Instrumentation;
 import android.widget.TextView;
 
-import androidx.test.core.app.ActivityScenario;
 import androidx.test.espresso.intent.Intents;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.espresso.intent.matcher.IntentMatchers;
 
 import org.junit.After;
 import org.junit.Before;
@@ -51,14 +50,8 @@ public class MainActivityE2ETest {
         Intents.init();
         try {
             Intents.intending(hasAction(Intent.ACTION_OPEN_DOCUMENT))
-                    .respondWith(new androidx.test.espresso.intent.Intending.IntentCallback() {
-                        @Override
-                        public android.app.Instrumentation.ActivityResult respondWith(
-                                androidx.test.espresso.intent.VerificationHolder holder) {
-                            return new android.app.Instrumentation.ActivityResult(
-                                    Activity.RESULT_CANCELED, null);
-                        }
-                    });
+                    .respondWith(new Instrumentation.ActivityResult(
+                            Activity.RESULT_CANCELED, null));
             onView(withId(R.id.selectFirmwareButton)).perform(click());
             intended(hasAction(Intent.ACTION_OPEN_DOCUMENT));
         } finally {
