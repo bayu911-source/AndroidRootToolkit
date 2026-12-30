@@ -26,6 +26,7 @@ public final class FirmwareAnalyzer {
 
     private static final int BUFFER_SIZE = 16384;
     private static final int MAX_CANDIDATES = 100;
+    private static final int MAX_OTA_METADATA_BYTES = 65536;
 
     private FirmwareAnalyzer() {
         // Utility class.
@@ -180,6 +181,8 @@ public final class FirmwareAnalyzer {
         ZipFile zip = new ZipFile(archive);
         try {
             Enumeration<? extends ZipEntry> entries = zip.entries();
+            info.otaMetadataStatus = "No recognized OTA metadata entry found";
+            info.otaMetadataSummary = "Metadata unavailable";
 
             while (entries.hasMoreElements()
                     && info.imageCandidates.size() < MAX_CANDIDATES) {
@@ -192,11 +195,87 @@ public final class FirmwareAnalyzer {
                     if (isRelevantImage(lower)) {
                         info.imageCandidates.add(name);
                     }
+                    if (isOtaMetadataEntry(lower)) {
+                        readOtaMetadata(zip, entry, info);
+                    }
                 }
             }
         } finally {
             zip.close();
         }
+    }
+
+
+    private static boolean isOtaMetadataEntry(String name) {
+        return name.equals("meta-inf/com/android/metadata")
+                || name.equals("meta-inf/com/android/metadata.pb")
+                || name.equals("metadata");
+    }
+
+    /**
+     * Reads only a small allowlisted set of text metadata fields.
+     * The decompressed read is strictly capped to limit archive-bomb exposure.
+     */
+    private static void readOtaMetadata(
+            ZipFile zip, ZipEntry entry, FirmwareInfo info) throws Exception {
+
+        if (entry.getSize() > MAX_OTA_METADATA_BYTES) {
+            info.otaMetadataStatus = "Metadata entry exceeds 64 KiB safety limit";
+            info.otaMetadataSummary = "Not parsed";
+            return;
+        }
+
+        InputStream stream = zip.getInputStream(entry);
+        StringBuilder data = new StringBuilder();
+        try {
+            byte[] buffer = new byte[4096];
+            int total = 0;
+            int count;
+            while ((count = stream.read(buffer)) != -1) {
+                total += count;
+                if (total > MAX_OTA_METADATA_BYTES) {
+                    info.otaMetadataStatus = "Metadata entry exceeded 64 KiB while reading";
+                    info.otaMetadataSummary = "Not parsed";
+                    return;
+                }
+                data.append(new String(buffer, 0, count, "UTF-8"));
+            }
+        } finally {
+            stream.close();
+        }
+
+        String[] allowed = new String[] {
+            "ota-type", "pre-device", "post-build", "post-build-incremental",
+            "post-sdk-level", "post-security-patch-level", "post-timestamp",
+            "pre-build", "pre-build-incremental", "pre-sdk-level"
+        };
+        StringBuilder summary = new StringBuilder();
+        String[] lines = data.toString().split("\\r?\\n");
+        for (int i = 0; i < lines.length; i++) {
+            int separator = lines[i].indexOf('=');
+            if (separator <= 0) {
+                continue;
+            }
+            String key = lines[i].substring(0, separator).trim();
+            for (int j = 0; j < allowed.length; j++) {
+                if (allowed[j].equals(key)) {
+                    String value = lines[i].substring(separator + 1).trim();
+                    if (value.length() > 512) {
+                        value = value.substring(0, 512) + "...";
+                    }
+                    if (summary.length() > 0) {
+                        summary.append("\\n");
+                    }
+                    summary.append(key).append(" = ").append(value);
+                    break;
+                }
+            }
+        }
+
+        info.otaMetadataStatus = "Text metadata entry inspected (allowlisted fields only)";
+        info.otaMetadataSummary = summary.length() == 0
+                ? "No recognized key/value fields found"
+                : summary.toString();
     }
 
     private static boolean isRelevantImage(String name) {
