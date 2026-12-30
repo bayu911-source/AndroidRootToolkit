@@ -167,8 +167,7 @@ On Termux, installing Java and Gradle alone is not sufficient: a working Android
 
 In CodeAssist, open/import the repository as a Gradle project. Compatibility depends on the CodeAssist release supporting Android Gradle Plugin 8.6.1, Gradle 8.7 and JDK 17. If it reports an unsupported plugin or Gradle version, do not change the application source; use a supported Gradle IDE/build environment instead.
 
-### Build APK through GitHub Actions
-
+### Automated Android E2E tests (v1.5.0)\n\nThe GitHub Actions workflow runs instrumented UI smoke tests on an Android 10 emulator. The suite checks app launch, the device scan and report rendering, the Storage Access Framework picker launch/cancel path, and read-only root, Magisk and Fastboot diagnostic report rendering. These tests validate emulator UI flows; they do not certify behavior on every physical device or validate firmware flashing.\n\n## Build APK through GitHub Actions\n
 1. Open the repository's **Actions** tab.
 2. Select **Android build**.
 3. Choose **Run workflow** and confirm the `main` branch.
