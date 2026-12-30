@@ -1,4 +1,4 @@
-name: Android build
+name: Android build and E2E
 
 on:
   workflow_dispatch:
@@ -33,10 +33,29 @@ jobs:
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Build debug APK
         run: gradle assembleDebug
+      - name: Run E2E tests on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          disable-animations: true
+          script: gradle connectedDebugAndroidTest
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: AndroidRootToolkit-debug-apk
           path: build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 14
+      - name: Upload E2E test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AndroidRootToolkit-e2e-reports
+          path: |
+            **/build/reports/androidTests/connected/**
+            **/build/outputs/androidTest-results/connected/**
+          if-no-files-found: warn
           retention-days: 14
