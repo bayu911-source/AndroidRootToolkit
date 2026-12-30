@@ -71,6 +71,32 @@ public class MainActivityE2ETest {
         waitForText(R.id.fastbootDiagnosticsText, "BOOTLOADER & FASTBOOT DIAGNOSTICS");
     }
 
+
+    @Test
+    public void exportButtonLaunchesCreateDocumentPicker() {
+        Intents.init();
+        try {
+            Intents.intending(hasAction(Intent.ACTION_CREATE_DOCUMENT))
+                    .respondWith(new Instrumentation.ActivityResult(
+                            Activity.RESULT_CANCELED, null));
+            onView(withId(R.id.exportReportButton)).perform(click());
+            intended(hasAction(Intent.ACTION_CREATE_DOCUMENT));
+        } finally {
+            Intents.release();
+        }
+    }
+
+    @Test
+    public void shareButtonLaunchesAndroidSharesheet() {
+        Intents.init();
+        try {
+            onView(withId(R.id.shareReportButton)).perform(click());
+            intended(hasAction(Intent.ACTION_CHOOSER));
+        } finally {
+            Intents.release();
+        }
+    }
+
     private void waitForText(final int viewId, String expected) throws Exception {
         long deadline = System.currentTimeMillis() + 10000L;
         while (System.currentTimeMillis() < deadline) {
