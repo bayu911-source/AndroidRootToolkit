@@ -8,10 +8,13 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
+import java.io.OutputStream;
 
 public class MainActivity extends Activity {
 
     private static final int REQUEST_FIRMWARE = 4102;
+    private static final int REQUEST_EXPORT_REPORT = 4103;
 
     private TextView outputText;
     private TextView profileText;
@@ -25,6 +28,8 @@ public class MainActivity extends Activity {
     private Button fastbootDiagnosticsButton;
     private TextView fastbootDiagnosticsText;
     private TextView deviceSpecificProfileText;
+    private Button exportReportButton;
+    private Button shareReportButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,6 +56,8 @@ public class MainActivity extends Activity {
                 (TextView) findViewById(R.id.fastbootDiagnosticsText);
         deviceSpecificProfileText =
                 (TextView) findViewById(R.id.deviceSpecificProfileText);
+        exportReportButton = (Button) findViewById(R.id.exportReportButton);
+        shareReportButton = (Button) findViewById(R.id.shareReportButton);
 
         scanButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -77,6 +84,20 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View view) {
                 runRootDiagnostics();
+            }
+        });
+
+        exportReportButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                exportReport();
+            }
+        });
+
+        shareReportButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                shareReport();
             }
         });
 
@@ -279,6 +300,30 @@ public class MainActivity extends Activity {
             int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
+        if (requestCode == REQUEST_EXPORT_REPORT
+                && resultCode == RESULT_OK
+                && data != null
+                && data.getData() != null) {
+            OutputStream output = null;
+            try {
+                output = getContentResolver().openOutputStream(data.getData());
+                if (output == null) {
+                    throw new java.io.IOException("Unable to open destination");
+                }
+                output.write(composeReport().getBytes("UTF-8"));
+                output.flush();
+                Toast.makeText(this, "Diagnostic report saved", Toast.LENGTH_LONG).show();
+            } catch (Exception error) {
+                Toast.makeText(this, "Report export failed: "
+                        + error.getMessage(), Toast.LENGTH_LONG).show();
+            } finally {
+                if (output != null) {
+                    try { output.close(); } catch (Exception ignored) { }
+                }
+            }
+            return;
+        }
+
         if (requestCode == REQUEST_FIRMWARE
                 && resultCode == RESULT_OK
                 && data != null
@@ -461,6 +506,45 @@ public class MainActivity extends Activity {
 
         report.append("\nNo partition was modified.");
 
+        return report.toString();
+    }
+
+    private void exportReport() {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_TITLE, "AndroidRootToolkit-report.txt");
+        startActivityForResult(intent, REQUEST_EXPORT_REPORT);
+    }
+
+    private void shareReport() {
+        Intent intent = new Intent(Intent.ACTION_SEND);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_SUBJECT, "Android Root Toolkit diagnostic report");
+        intent.putExtra(Intent.EXTRA_TEXT, composeReport());
+        startActivity(Intent.createChooser(intent, "Share diagnostic report"));
+    }
+
+    private String composeReport() {
+        StringBuilder report = new StringBuilder();
+        report.append("ANDROID ROOT TOOLKIT - DIAGNOSTIC REPORT\\n");
+        report.append("Generated: ").append(new java.util.Date().toString()).append("\\n");
+        report.append("Version: 1.6.0\\n");
+        report.append("\\n=== DEVICE & COMPATIBILITY ===\\n");
+        report.append(outputText.getText()).append("\\n");
+        report.append("\\n=== OEM CATALOG ===\\n");
+        report.append(profileText.getText()).append("\\n");
+        report.append("\\n=== DEVICE IDENTITY PROFILE ===\\n");
+        report.append(deviceSpecificProfileText.getText()).append("\\n");
+        report.append("\\n=== FIRMWARE ANALYSIS ===\\n");
+        report.append(firmwareText.getText()).append("\\n");
+        report.append("\\n=== ROOT & ADB DIAGNOSTICS ===\\n");
+        report.append(rootDiagnosticsText.getText()).append("\\n");
+        report.append("\\n=== MAGISK & ZYGISK INDICATORS ===\\n");
+        report.append(magiskDiagnosticsText.getText()).append("\\n");
+        report.append("\\n=== BOOTLOADER & FASTBOOT DIAGNOSTICS ===\\n");
+        report.append(fastbootDiagnosticsText.getText()).append("\\n");
+        report.append("\\nSAFETY: This report is informational. No root command, unlock, flash or partition write was performed by report export.\\n");
         return report.toString();
     }
 
