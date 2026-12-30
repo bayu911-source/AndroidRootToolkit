@@ -32,6 +32,7 @@ jobs:
       - name: Install Android platform and build tools
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Build debug APK
+        id: build-debug
         run: gradle assembleDebug
       - name: Run E2E tests on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
