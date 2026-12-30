@@ -178,9 +178,9 @@ On Termux, installing Java and Gradle alone is not sufficient: a working Android
 
 In CodeAssist, open/import the repository as a Gradle project. Compatibility depends on the CodeAssist release supporting Android Gradle Plugin 8.6.1, Gradle 8.7 and JDK 17. If it reports an unsupported plugin or Gradle version, do not change the application source; use a supported Gradle IDE/build environment instead.
 
-### Automated tests (v1.7.0)
+### Automated tests (v1.8.0)
 
-GitHub Actions runs three independent jobs: debug APK build, JVM unit tests, and Android emulator E2E tests. The build job uploads its APK independently, so an emulator or test failure does not block the debug APK artifact. Unit tests cover conservative OEM compatibility classification; emulator tests cover UI smoke flows. Reports are uploaded separately for unit and E2E tests. These checks do not certify behavior on every physical device or validate firmware flashing.
+GitHub Actions runs three independent jobs: debug APK build, JVM unit tests, and Android emulator E2E tests. The build job uploads its APK independently, so an emulator or test failure does not block the debug APK artifact. Unit tests cover conservative OEM compatibility classification and synthetic Android boot image v3 headers, including truncated headers, invalid component bounds and unknown magic; emulator tests cover UI smoke flows. Reports are uploaded separately for unit and E2E tests. These checks do not certify behavior on every physical device or validate firmware flashing.
 
 The GitHub Actions workflow runs instrumented UI smoke tests on an Android 10 emulator. The suite checks app launch, device scan and report rendering, the Storage Access Framework firmware and report-save picker launch/cancel paths, report sharing, and read-only root, Magisk and Fastboot diagnostic report rendering. These tests validate emulator UI flows; they do not certify behavior on every physical device or validate firmware flashing.
 
