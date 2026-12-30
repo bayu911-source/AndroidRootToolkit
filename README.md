@@ -4,7 +4,7 @@ A multi-brand Android device information scanner and root-compatibility research
 
 > **Safety scope:** ART is a read-only research assistant. It does not unlock bootloaders, patch images, flash partitions, or grant root. An OEM catalog match, filename, header parse or checksum is not proof that a particular device can be rooted.
 
-## Version 1.5.0
+## Version 1.6.0
 
 - Language: Java
 - UI: Android XML
@@ -17,7 +17,7 @@ A multi-brand Android device information scanner and root-compatibility research
 - Device-specific identity references: 9 selected Google Pixel models (exact codename match only)
 - OTA metadata inspection: bounded allowlisted key/value extraction from recognized ZIP metadata entries
 
-## Features
+## Diagnostic Report Export (v1.6.0)\n- Combines the currently displayed device scan, OEM profile, firmware analysis, root/ADB, Magisk/Zygisk and bootloader/Fastboot sections into a plain-text report.\n- Saves through Android Storage Access Framework (`ACTION_CREATE_DOCUMENT`) to a user-selected destination; no broad storage permission is requested.\n- Shares the report through Android Sharesheet using `ACTION_SEND`.\n- Export is read-only and does not include raw firmware contents. Sections that have not been run retain their on-screen guidance text.\n\n## Features
 
 ### Bootloader & Fastboot Diagnostics (read-only)
 - Reads `ro.boot.flash.locked`, `ro.boot.vbmeta.device_state`, `ro.boot.verifiedbootstate` and `ro.bootloader` when exposed by the build.
@@ -167,7 +167,7 @@ On Termux, installing Java and Gradle alone is not sufficient: a working Android
 
 In CodeAssist, open/import the repository as a Gradle project. Compatibility depends on the CodeAssist release supporting Android Gradle Plugin 8.6.1, Gradle 8.7 and JDK 17. If it reports an unsupported plugin or Gradle version, do not change the application source; use a supported Gradle IDE/build environment instead.
 
-### Automated Android E2E tests (v1.5.0)\n\nThe GitHub Actions workflow runs instrumented UI smoke tests on an Android 10 emulator. The suite checks app launch, the device scan and report rendering, the Storage Access Framework picker launch/cancel path, and read-only root, Magisk and Fastboot diagnostic report rendering. These tests validate emulator UI flows; they do not certify behavior on every physical device or validate firmware flashing.\n\n## Build APK through GitHub Actions\n
+### Automated Android E2E tests (v1.6.0)\n\nThe GitHub Actions workflow runs instrumented UI smoke tests on an Android 10 emulator. The suite checks app launch, device scan and report rendering, the Storage Access Framework firmware and report-save picker launch/cancel paths, report sharing, and read-only root, Magisk and Fastboot diagnostic report rendering. These tests validate emulator UI flows; they do not certify behavior on every physical device or validate firmware flashing.\n\n## Build APK through GitHub Actions\n
 1. Open the repository's **Actions** tab.
 2. Select **Android build**.
 3. Choose **Run workflow** and confirm the `main` branch.
