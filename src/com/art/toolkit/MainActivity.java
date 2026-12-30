@@ -334,6 +334,10 @@ public class MainActivity extends Activity {
         append(report, "Size", formatBytes(info.sizeBytes));
         append(report, "SHA-256", info.sha256);
 
+        report.append("\nOTA PACKAGE METADATA\n");
+        append(report, "Metadata status", info.otaMetadataStatus == null ? "Not applicable (not a ZIP or no metadata entry)" : info.otaMetadataStatus);
+        append(report, "Recognized fields", info.otaMetadataSummary == null ? "Unavailable" : info.otaMetadataSummary);
+
         report.append("\nIMAGE CANDIDATES\n");
         if (info.imageCandidates == null
                 || info.imageCandidates.size() == 0) {
