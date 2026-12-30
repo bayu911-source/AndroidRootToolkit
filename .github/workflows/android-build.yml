@@ -112,6 +112,13 @@ jobs:
           script: |
             adb wait-for-device
             adb devices -l
+            # Ensure the headless emulator is awake and its keyguard is dismissed.
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb shell settings put system screen_off_timeout 600000
+            adb shell input keyevent KEYCODE_MENU
+            sleep 2
+            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
             gradle connectedDebugAndroidTest
       - name: Upload E2E test reports
         if: always()
