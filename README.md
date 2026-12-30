@@ -17,7 +17,13 @@ A multi-brand Android device information scanner and root-compatibility research
 - Device-specific identity references: 9 selected Google Pixel models (exact codename match only)
 - OTA metadata inspection: bounded allowlisted key/value extraction from recognized ZIP metadata entries
 
-## Diagnostic Report Export (v1.6.0)\n- Combines the currently displayed device scan, OEM profile, firmware analysis, root/ADB, Magisk/Zygisk and bootloader/Fastboot sections into a plain-text report.\n- Saves through Android Storage Access Framework (`ACTION_CREATE_DOCUMENT`) to a user-selected destination; no broad storage permission is requested.\n- Shares the report through Android Sharesheet using `ACTION_SEND`.\n- Export is read-only and does not include raw firmware contents. Sections that have not been run retain their on-screen guidance text.\n\n## Features
+## Diagnostic Report Export (v1.6.0)
+- Combines the currently displayed device scan, OEM profile, firmware analysis, root/ADB, Magisk/Zygisk and bootloader/Fastboot sections into a plain-text report.
+- Saves through Android Storage Access Framework (`ACTION_CREATE_DOCUMENT`) to a user-selected destination; no broad storage permission is requested.
+- Shares the report through Android Sharesheet using `ACTION_SEND`.
+- Export is read-only and does not include raw firmware contents. Sections that have not been run retain their on-screen guidance text.
+
+## Features
 
 ### Bootloader & Fastboot Diagnostics (read-only)
 - Reads `ro.boot.flash.locked`, `ro.boot.vbmeta.device_state`, `ro.boot.verifiedbootstate` and `ro.bootloader` when exposed by the build.
@@ -70,7 +76,12 @@ Recognizes 17 OEM families: Samsung, Xiaomi/Redmi/POCO, Google Pixel, OnePlus, O
 - A selected ZIP is temporarily copied into the app's private cache for central-directory inspection, then deleted.
 - Does not extract archive entries, patch images, write partitions, or flash data.
 
-### OTA Package Metadata Inspector (v1.5.0)\n- For ZIP packages, looks for `META-INF/com/android/metadata` (and narrowly recognized alternate metadata paths).\n- Reads at most 64 KiB of decompressed metadata and reports only allowlisted fields such as `pre-device`, `post-build`, `post-build-incremental`, `post-sdk-level`, `post-security-patch-level`, `ota-type` and `post-timestamp`.\n- Does not extract payloads, install packages, validate signatures or prove that an OTA is intended for this device. Metadata is untrusted package-provided text.\n\n### Firmware-to-Device Compatibility Checker (v1.4.0)
+### OTA Package Metadata Inspector (v1.5.0)
+- For ZIP packages, looks for `META-INF/com/android/metadata` (and narrowly recognized alternate metadata paths).
+- Reads at most 64 KiB of decompressed metadata and reports only allowlisted fields such as `pre-device`, `post-build`, `post-build-incremental`, `post-sdk-level`, `post-security-patch-level`, `ota-type` and `post-timestamp`.
+- Does not extract payloads, install packages, validate signatures or prove that an OTA is intended for this device. Metadata is untrusted package-provided text.
+
+### Firmware-to-Device Compatibility Checker (v1.4.0)
 - Compares the running device's Android major version with the OS version encoded in a parsed Android boot image header when both are available.
 - Reports a major-version mismatch as a warning signal, not definitive proof that the image is for another device.
 - A matching Android major version is reported only as a weak consistency signal; the result remains `DEVICE NOT VERIFIED`.
@@ -167,7 +178,12 @@ On Termux, installing Java and Gradle alone is not sufficient: a working Android
 
 In CodeAssist, open/import the repository as a Gradle project. Compatibility depends on the CodeAssist release supporting Android Gradle Plugin 8.6.1, Gradle 8.7 and JDK 17. If it reports an unsupported plugin or Gradle version, do not change the application source; use a supported Gradle IDE/build environment instead.
 
-### Automated Android E2E tests (v1.6.0)\n\nThe GitHub Actions workflow runs instrumented UI smoke tests on an Android 10 emulator. The suite checks app launch, device scan and report rendering, the Storage Access Framework firmware and report-save picker launch/cancel paths, report sharing, and read-only root, Magisk and Fastboot diagnostic report rendering. These tests validate emulator UI flows; they do not certify behavior on every physical device or validate firmware flashing.\n\n## Build APK through GitHub Actions\n
+### Automated Android E2E tests (v1.6.0)
+
+The GitHub Actions workflow runs instrumented UI smoke tests on an Android 10 emulator. The suite checks app launch, device scan and report rendering, the Storage Access Framework firmware and report-save picker launch/cancel paths, report sharing, and read-only root, Magisk and Fastboot diagnostic report rendering. These tests validate emulator UI flows; they do not certify behavior on every physical device or validate firmware flashing.
+
+## Build APK through GitHub Actions
+
 1. Open the repository's **Actions** tab.
 2. Select **Android build**.
 3. Choose **Run workflow** and confirm the `main` branch.
@@ -196,7 +212,8 @@ The displayed `Build.BOOTLOADER` value is informational and is not a reliable un
 
 ## Roadmap
 
-- Device-specific identity profile framework — implemented for selected Google Pixel codenames; root/firmware compatibility certification remains unverified.\n- Firmware-to-device comparison — implemented as a conservative Android major-version consistency check; exact device compatibility remains unverified. OTA metadata inspection is informational only.
+- Device-specific identity profile framework — implemented for selected Google Pixel codenames; root/firmware compatibility certification remains unverified.
+- Firmware-to-device comparison — implemented as a conservative Android major-version consistency check; exact device compatibility remains unverified. OTA metadata inspection is informational only.
 
 1. Device Scanner — implemented
 2. OEM compatibility catalog — implemented (family-level, unverified)
