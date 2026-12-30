@@ -41,10 +41,28 @@ jobs:
           api-level: 29
           target: google_apis
           arch: x86_64
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -wipe-data -gpu swiftshader_indirect
           disable-animations: true
-          script: gradle connectedDebugAndroidTest
+          script: |
+            adb wait-for-device
+            for attempt in $(seq 1 60); do
+              boot_completed=$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+              sdk_version=$(adb -s emulator-5554 shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r')
+              if [ "$boot_completed" = "1" ] && [ "$sdk_version" = "29" ]; then
+                break
+              fi
+              sleep 5
+            done
+            if [ "$boot_completed" != "1" ] || [ "$sdk_version" != "29" ]; then
+              echo "Emulator did not reach a stable Android API 29 boot state."
+              adb devices -l
+              exit 1
+            fi
+            adb devices -l
+            echo "Verified emulator Android API level: $sdk_version"
+            gradle connectedDebugAndroidTest
       - name: Upload debug APK
+        if: always() && steps.build-debug.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: AndroidRootToolkit-debug-apk
