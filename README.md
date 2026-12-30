@@ -32,6 +32,23 @@ Create and retain the signing keystore securely outside the repository. Never co
 
 The release workflow is tag-triggered. Do not create a release tag until signing secrets are configured and the build/test pipeline is green.
 
+To generate a signing keystore locally with JDK `keytool`:
+
+```bash
+keytool -genkeypair -v \
+  -keystore androidroottoolkit-release.jks \
+  -alias androidroottoolkit \
+  -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Convert the keystore to a single-line Base64 value for `ANDROID_KEYSTORE_BASE64`:
+
+```bash
+base64 androidroottoolkit-release.jks | tr -d '\\n'
+```
+
+Enter the keystore and key passwords into their respective GitHub Actions secrets. Do not put the generated Base64 value or passwords in source files, issues, chat messages, or workflow logs.
+
 ## Diagnostic Report Export (v1.6.0)
 - Combines the currently displayed device scan, OEM profile, firmware analysis, root/ADB, Magisk/Zygisk and bootloader/Fastboot sections into a plain-text report.
 - Saves through Android Storage Access Framework (`ACTION_CREATE_DOCUMENT`) to a user-selected destination; no broad storage permission is requested.
