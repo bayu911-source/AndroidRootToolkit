@@ -527,24 +527,24 @@ public class MainActivity extends Activity {
 
     private String composeReport() {
         StringBuilder report = new StringBuilder();
-        report.append("ANDROID ROOT TOOLKIT - DIAGNOSTIC REPORT\\n");
-        report.append("Generated: ").append(new java.util.Date().toString()).append("\\n");
-        report.append("Version: 1.6.0\\n");
-        report.append("\\n=== DEVICE & COMPATIBILITY ===\\n");
-        report.append(outputText.getText()).append("\\n");
-        report.append("\\n=== OEM CATALOG ===\\n");
-        report.append(profileText.getText()).append("\\n");
-        report.append("\\n=== DEVICE IDENTITY PROFILE ===\\n");
-        report.append(deviceSpecificProfileText.getText()).append("\\n");
-        report.append("\\n=== FIRMWARE ANALYSIS ===\\n");
-        report.append(firmwareText.getText()).append("\\n");
-        report.append("\\n=== ROOT & ADB DIAGNOSTICS ===\\n");
-        report.append(rootDiagnosticsText.getText()).append("\\n");
-        report.append("\\n=== MAGISK & ZYGISK INDICATORS ===\\n");
-        report.append(magiskDiagnosticsText.getText()).append("\\n");
-        report.append("\\n=== BOOTLOADER & FASTBOOT DIAGNOSTICS ===\\n");
-        report.append(fastbootDiagnosticsText.getText()).append("\\n");
-        report.append("\\nSAFETY: This report is informational. No root command, unlock, flash or partition write was performed by report export.\\n");
+        report.append("ANDROID ROOT TOOLKIT - DIAGNOSTIC REPORT\n");
+        report.append("Generated: ").append(new java.util.Date().toString()).append("\n");
+        report.append("Version: 1.6.0\n");
+        report.append("\n=== DEVICE & COMPATIBILITY ===\n");
+        report.append(outputText.getText()).append("\n");
+        report.append("\n=== OEM CATALOG ===\n");
+        report.append(profileText.getText()).append("\n");
+        report.append("\n=== DEVICE IDENTITY PROFILE ===\n");
+        report.append(deviceSpecificProfileText.getText()).append("\n");
+        report.append("\n=== FIRMWARE ANALYSIS ===\n");
+        report.append(firmwareText.getText()).append("\n");
+        report.append("\n=== ROOT & ADB DIAGNOSTICS ===\n");
+        report.append(rootDiagnosticsText.getText()).append("\n");
+        report.append("\n=== MAGISK & ZYGISK INDICATORS ===\n");
+        report.append(magiskDiagnosticsText.getText()).append("\n");
+        report.append("\n=== BOOTLOADER & FASTBOOT DIAGNOSTICS ===\n");
+        report.append(fastbootDiagnosticsText.getText()).append("\n");
+        report.append("\nSAFETY: This report is informational. No root command, unlock, flash or partition write was performed by report export.\n");
         return report.toString();
     }
 
