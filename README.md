@@ -4,7 +4,7 @@ A multi-brand Android device information scanner and root-compatibility research
 
 > **Safety scope:** ART is a read-only research assistant. It does not unlock bootloaders, patch images, flash partitions, or grant root. An OEM catalog match, filename, header parse or checksum is not proof that a particular device can be rooted.
 
-## Version 1.7.0
+## Version 1.8.0
 
 - Language: Java
 - UI: Android XML
