@@ -12,4 +12,6 @@ public class FirmwareInfo {
     public List<String> imageCandidates = new ArrayList<String>();
     public String assessment;
     public String warning;
+    public String otaMetadataStatus;
+    public String otaMetadataSummary;
 }
