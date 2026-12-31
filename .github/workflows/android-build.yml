@@ -104,10 +104,13 @@ jobs:
           api-level: 30
           target: google_apis
           arch: x86_64
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -wipe-data -gpu swiftshader_indirect -memory 2048
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -wipe-data -gpu swiftshader_indirect -memory 4096
           disable-animations: false
           script: |
             adb wait-for-device
+            adb shell getprop sys.boot_completed
+            adb shell getprop ro.build.version.sdk
+            adb devices -l
             gradle connectedDebugAndroidTest
       - name: Upload E2E test reports
         if: always()
